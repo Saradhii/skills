@@ -12,8 +12,10 @@ export const PAGES = [
   { title: 'Last Words', lines: ['Speak not her name', 'beneath an open sky,', 'for the wind carries', 'every whisper home.', '', 'She is listening.'] },
 ];
 
-const TEX = 1024;
-const H = 0.36;            // page height in world units when shown
+const TEX = 2048;              // high-res so text stays sharp when the page fills the screen
+const H = 0.36;            // base page height (world units); rescaled to fit the screen slot
+const SLOT_DEPTH = 0.5;    // page distance in front of the camera when reading
+const PAD = 0.05;          // screen padding
 const SHOW_TIME = 0.9, INK_TIME = 3.2;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -29,6 +31,7 @@ export async function createPage(scene) {
   geo.translate(-c.x, -c.y, -c.z);
   geo.rotateX(Math.PI / 2);                       // lay flat sheet upright, facing +z
   const size = bb.getSize(new THREE.Vector3());
+  const ASPECT = size.x / size.y; // ≈ 0.717
   const scale = H / size.y; // after rotateX the sheet height is along y
 
   // UV rectangle of the sheet inside the texture atlas (where the text goes)
@@ -73,7 +76,10 @@ export async function createPage(scene) {
       if (next && frac > 0) { g.globalAlpha = frac; g.fillText(next, startX + g.measureText(shown).width, y); g.globalAlpha = 1; }
     };
     // title + ornament
-    const titleSize = Math.round(rw * 0.085);
+    let titleSize = Math.round(rw * 0.085);           // shrink long titles to fit 80% of the page width
+    g.font = `700 ${titleSize}px "Cinzel Decorative", serif`;
+    const tw = g.measureText(entry.title).width;
+    if (tw > rw * 0.8) titleSize = Math.floor(titleSize * (rw * 0.8) / tw);
     ink(entry.title, cx, ry + rh * 0.17, `700 ${titleSize}px "Cinzel Decorative", serif`, '#5a0d06', true);
     g.globalAlpha = clamp01(progress * 4); g.strokeStyle = 'rgba(90,13,6,0.7)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(cx - rw * 0.28, ry + rh * 0.205); g.lineTo(cx + rw * 0.28, ry + rh * 0.205); g.stroke();
@@ -87,26 +93,40 @@ export async function createPage(scene) {
   draw(0);
 
   // ---- show / hide animation
-  const st = { visible: false, t: 0, ink: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), time: 0 };
-  function show(bookPos, index) {
+  const st = { visible: false, t: 0, ink: 0, book: null, time: 0 };
+  const slotPos = new THREE.Vector3(), from = new THREE.Vector3(), q = new THREE.Quaternion();
+  function show(bookGroup, index) {
     entry = PAGES[index % PAGES.length];
-    st.from.copy(bookPos);                                   // starts inside the book
-    st.to.copy(bookPos).add(new THREE.Vector3(-0.36, 0.02, 0.04)); // floats to the empty space on the left
+    st.book = bookGroup;                                     // flies out of this book
     st.visible = true; st.t = 0; st.ink = 0; draw(0);
     group.visible = true;
   }
+  // Left-hand screen slot: 90% of screen height (5% padding), 5% from the left edge,
+  // limited to 42% of the width on narrow windows. Returns the page scale for that slot.
+  function slot(camera) {
+    const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * SLOT_DEPTH, viewW = viewH * camera.aspect;
+    let h = viewH * (1 - 2 * PAD), w = h * ASPECT;
+    if (w > viewW * 0.42) { w = viewW * 0.42; h = w / ASPECT; }
+    slotPos.set(-viewW / 2 + viewW * PAD + w / 2, 0, -SLOT_DEPTH).applyMatrix4(camera.matrixWorld);
+    return h / H;
+  }
   function hide() { st.visible = false; }
-  function update(dt) {
+  function update(dt, camera) {
     st.time += dt;
     if (!group.visible) return;
     st.t = clamp01(st.t + (st.visible ? dt : -dt * 1.6) / SHOW_TIME);
     const k = ease(st.t);
-    group.position.lerpVectors(st.from, st.to, k);
-    group.position.y += Math.sin(st.time * 1.2) * 0.006 * k;
-    group.rotation.set(-0.05 * k + Math.sin(st.time * 0.8) * 0.02 * k, (1 - k) * 1.2 + 0.18 * k, (1 - k) * -0.4 + Math.sin(st.time * 0.6) * 0.015);
-    group.scale.setScalar(0.25 + 0.75 * easeOut(st.t));
+    camera.updateMatrixWorld();
+    const fit = slot(camera);
+    st.book.getWorldPosition(from);
+    group.position.lerpVectors(from, slotPos, k);
+    // turn from the book's direction to face the camera squarely, with a faint drift
+    q.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      Math.sin(st.time * 0.8) * 0.01 * k, (1 - k) * 1.2 + Math.sin(st.time * 0.5) * 0.012 * k, (1 - k) * -0.4)));
+    group.quaternion.copy(q);
+    group.scale.setScalar(fit * (0.12 + 0.88 * easeOut(st.t)));
     mat.opacity = clamp01(st.t * 1.6);
-    light.intensity = 0.35 * k;
+    light.intensity = 0.2 * k;
     if (st.visible && st.t > 0.7 && st.ink < 1) { st.ink = Math.min(1, st.ink + dt / INK_TIME); draw(st.ink); }
     if (!st.visible && st.t === 0) group.visible = false;
   }

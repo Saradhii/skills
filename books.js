@@ -64,6 +64,8 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     const glow = new THREE.PointLight(0xffb060, 0, 1.2, 2); group.add(glow); glow.position.set(0, 0, 0.25);
     return {
       group, mesh, hit, mat, glow, home, side, phase: i * 1.7,
+      readPos: new THREE.Vector3(),
+      away: 0,            // 1 = shrunk out of the way while another book is open
       open: 0,            // 0 closed … 1 open (animated)
       target: 0,
       hover: 0,
@@ -80,17 +82,30 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     cam.fromPos.copy(camera.position); cam.fromTgt.copy(controls.target);
     cam.toPos.copy(pos); cam.toTgt.copy(tgt); cam.t = 0; cam.active = true; controls.enabled = false;
   }
-  function readingPose(b) { // camera spot in front of the open book, facing it
-    // aim a bit left of the book so the parchment page fits in the space beside it
-    const p = b.home.clone().add(new THREE.Vector3(-0.17, 0.03, 0));
-    return { tgt: p, pos: p.clone().add(new THREE.Vector3(0, 0.08, 0.85)) };
+  // Reading layout (screen fractions from the left): page on the left (see page.js),
+  // the open book in the middle, part of Zerathyne on the right. The opened book flies to a
+  // reading spot in front-left of her; camera distance is solved from the window aspect.
+  const BOOK_W = 0.49;       // open book width in world units
+  const READ_Y = 1.3, READ_Z = 0.5;
+  function readingPose(b) {
+    const a = camera.aspect, t2 = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const pageRight = 0.05 + Math.min((0.9 * 0.717) / a, 0.42);   // must match page.js slot
+    const fb = 0.22;                                                // book width on screen
+    const cb = Math.max(0.55, pageRight + 0.02 + fb / 2);           // book centre on screen
+    const cc = Math.max(0.83, cb + fb / 2 + 0.17);                  // her centre on screen
+    const D = BOOK_W / (fb * t2 * a);                               // camera → book distance
+    const tx = -(cc - 0.5) * t2 * (D + READ_Z) * a;                 // look-at x putting her at cc
+    const bx = tx + (cb - 0.5) * t2 * D * a;                        // book x putting it at cb
+    b.readPos.set(bx, READ_Y, READ_Z);
+    const tgt = new THREE.Vector3(tx, READ_Y, READ_Z);
+    return { tgt, pos: tgt.clone().add(new THREE.Vector3(0, 0.04, D)) };
   }
   function openBook(b) {
     if (current && current !== b) current.target = 0;
     if (!saved) saved = { pos: camera.position.clone(), tgt: controls.target.clone() };
     current = b; b.target = 1;
-    page.show(b.home, books.indexOf(b));
     const r = readingPose(b); flyTo(r.pos, r.tgt);
+    page.show(b.group, books.indexOf(b));
   }
   function closeBook() {
     if (!current) return;
@@ -130,16 +145,21 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
       b.mat.userData.uniforms.uFold.value = CLOSED + (1 - CLOSED) * fold;
       // floating idle motion fades out while open so the page holds still for reading
       const idle = 1 - turn;
-      b.group.position.set(b.home.x, b.home.y + Math.sin(time * 1.3 + b.phase) * 0.04 * idle, b.home.z);
+      const move = ease(clamp01(b.open / 0.75));          // fly to the reading spot
+      b.group.position.lerpVectors(b.home, b.readPos, move);
+      b.group.position.y += Math.sin(time * 1.3 + b.phase) * 0.04 * idle;
       b.group.rotation.set(
-        Math.sin(time * 0.9 + b.phase) * 0.06 * idle - 0.12 * turn,
+        Math.sin(time * 0.9 + b.phase) * 0.06 * idle - 0.08 * turn,
         THREE.MathUtils.lerp(b.closedYaw + Math.sin(time * 0.6 + b.phase) * 0.2, b.openYaw, turn),
         Math.sin(time * 0.7 + b.phase) * 0.05 * idle);
+      // other books shrink away while one is being read
+      b.away += ((current && current !== b ? 1 : 0) - b.away) * Math.min(1, dt * 5);
+      b.group.scale.setScalar(Math.max(0.0001, 1 - ease(b.away)));
+      b.group.visible = b.away < 0.995;
       b.hover += ((hovered === b && !current ? 1 : 0) - b.hover) * Math.min(1, dt * 8);
       b.mat.emissiveIntensity = 1 + b.hover * 1.2;
       b.glow.intensity = b.hover * 0.6 + fold * 0.25;
     }
-    page.update(dt);
     if (cam.active) {
       cam.t = Math.min(1, cam.t + dt / CAM_TIME);
       const k = ease(cam.t);
@@ -148,5 +168,6 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
       camera.lookAt(controls.target);
       if (cam.t >= 1) { cam.active = false; controls.enabled = true; }
     }
+    page.update(dt, camera);
   };
 }
