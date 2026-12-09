@@ -1,0 +1,146 @@
+// Two floating books beside the character. Closed by default; click one to open it and fly the
+// camera in. Click it again, click empty space or press Esc to close and fly back.
+//
+// The source model is an OPEN book (pages fanned around a vertical spine). A vertex shader folds
+// it closed by scaling each vertex's angle around the spine: uFold = 1 is the original open book,
+// uFold ≈ 0.13 squeezes the fan into a closed book. Animating uFold opens it smoothly.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const SPINE = new THREE.Vector2(0, -0.09); // spine axis (x, z) in baked book space
+const CLOSED = 0.13;
+const SCALE = 1.5;
+const OPEN_TIME = 1.2, CAM_TIME = 1.3;
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // easeInOutCubic
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+
+function foldMaterial(src) {
+  const m = src.clone();
+  m.side = THREE.DoubleSide;
+  const uniforms = { uFold: { value: CLOSED }, uSpine: { value: SPINE } };
+  m.userData.uniforms = uniforms;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float uFold; uniform vec2 uSpine;
+        float foldDelta(vec3 p) { vec2 d = vec2(p.x - uSpine.x, p.z - uSpine.y); float phi = atan(d.x, d.y); return phi * uFold - phi; }
+        vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        float fdA = foldDelta(position);
+        objectNormal = rotY(objectNormal, fdA);`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 q = transformed - vec3(uSpine.x, 0.0, uSpine.y); transformed = rotY(q, fdA) + vec3(uSpine.x, 0.0, uSpine.y); }`);
+  };
+  return m;
+}
+
+export async function setupBooks({ scene, camera, controls, renderer }) {
+  const gltf = await new GLTFLoader().loadAsync('book/scene.gltf');
+  gltf.scene.updateMatrixWorld(true);
+  let src; gltf.scene.traverse((o) => { if (o.isMesh) src = o; });
+  const geo = src.geometry.clone().applyMatrix4(src.matrixWorld); // bake Sketchfab's root transform
+
+  // two books on each side: upper pair a little further out and back, lower pair closer and forward
+  const SLOTS = [
+    [-1.05, 1.55, 0.0], [-0.9, 0.85, 0.25],
+    [ 1.05, 1.55, 0.0], [ 0.9, 0.85, 0.25],
+  ];
+  const books = SLOTS.map(([x, y, z], i) => {
+    const side = Math.sign(x);
+    const group = new THREE.Group();           // float position + yaw
+    const mat = foldMaterial(src.material);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.scale.setScalar(SCALE);
+    group.add(mesh);
+    // invisible hit box roughly the size of the closed book (cheap, stable picking)
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.2).translate(0, 0, -0.01).scale(SCALE, SCALE, SCALE), new THREE.MeshBasicMaterial({ visible: false }));
+    group.add(hit);
+    const home = new THREE.Vector3(x, y, z);
+    group.position.copy(home);
+    scene.add(group);
+    const glow = new THREE.PointLight(0xffb060, 0, 1.2, 2); group.add(glow); glow.position.set(0, 0, 0.25);
+    return {
+      group, mesh, hit, mat, glow, home, side, phase: i * 1.7,
+      open: 0,            // 0 closed … 1 open (animated)
+      target: 0,
+      hover: 0,
+      // closed: cover toward the viewer; open: pages toward the viewer
+      closedYaw: -Math.PI / 2 + side * (0.15 + 0.12 * (i % 2)), openYaw: 0,
+    };
+  });
+
+  // ---- camera tween
+  const cam = { active: false, t: 0, fromPos: new THREE.Vector3(), fromTgt: new THREE.Vector3(), toPos: new THREE.Vector3(), toTgt: new THREE.Vector3() };
+  let saved = null;      // camera pose to return to
+  let current = null;    // open book
+  function flyTo(pos, tgt) {
+    cam.fromPos.copy(camera.position); cam.fromTgt.copy(controls.target);
+    cam.toPos.copy(pos); cam.toTgt.copy(tgt); cam.t = 0; cam.active = true; controls.enabled = false;
+  }
+  function readingPose(b) { // camera spot in front of the open book, facing it
+    const p = b.home.clone().add(new THREE.Vector3(0, 0.03, 0));
+    return { tgt: p, pos: p.clone().add(new THREE.Vector3(0, 0.08, 0.75)) };
+  }
+  function openBook(b) {
+    if (current && current !== b) current.target = 0;
+    if (!saved) saved = { pos: camera.position.clone(), tgt: controls.target.clone() };
+    current = b; b.target = 1;
+    const r = readingPose(b); flyTo(r.pos, r.tgt);
+  }
+  function closeBook() {
+    if (!current) return;
+    current.target = 0; current = null;
+    if (saved) { flyTo(saved.pos, saved.tgt); saved = null; }
+  }
+
+  // ---- picking (click = press+release without dragging)
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), down = new THREE.Vector2();
+  let hovered = null;
+  const pick = (e) => {
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(books.map((b) => b.hit))[0];
+    return hit ? books.find((b) => b.hit === hit.object) : null;
+  };
+  const el = renderer.domElement;
+  el.addEventListener('pointermove', (e) => { hovered = pick(e); el.style.cursor = hovered ? 'pointer' : ''; });
+  el.addEventListener('pointerdown', (e) => down.set(e.clientX, e.clientY));
+  el.addEventListener('pointerup', (e) => {
+    if (down.distanceTo(new THREE.Vector2(e.clientX, e.clientY)) > 5 || cam.active) return;
+    const b = pick(e);
+    if (b && b !== current) openBook(b); else closeBook();
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBook(); });
+
+  // ---- per-frame update
+  let time = 0;
+  return function update(dt) {
+    time += dt;
+    for (const b of books) {
+      // open/close progress, constant speed then eased
+      b.open = b.target > b.open ? Math.min(1, b.open + dt / OPEN_TIME) : Math.max(0, b.open - dt / OPEN_TIME);
+      const turn = ease(clamp01(b.open / 0.6));          // first: turn pages toward the viewer
+      const fold = ease(clamp01((b.open - 0.25) / 0.75)); // then: covers swing open
+      b.mat.userData.uniforms.uFold.value = CLOSED + (1 - CLOSED) * fold;
+      // floating idle motion fades out while open so the page holds still for reading
+      const idle = 1 - turn;
+      b.group.position.set(b.home.x, b.home.y + Math.sin(time * 1.3 + b.phase) * 0.04 * idle, b.home.z);
+      b.group.rotation.set(
+        Math.sin(time * 0.9 + b.phase) * 0.06 * idle - 0.12 * turn,
+        THREE.MathUtils.lerp(b.closedYaw + Math.sin(time * 0.6 + b.phase) * 0.2, b.openYaw, turn),
+        Math.sin(time * 0.7 + b.phase) * 0.05 * idle);
+      b.hover += ((hovered === b && !current ? 1 : 0) - b.hover) * Math.min(1, dt * 8);
+      b.mat.emissiveIntensity = 1 + b.hover * 1.2;
+      b.glow.intensity = b.hover * 0.6 + fold * 0.25;
+    }
+    if (cam.active) {
+      cam.t = Math.min(1, cam.t + dt / CAM_TIME);
+      const k = ease(cam.t);
+      camera.position.lerpVectors(cam.fromPos, cam.toPos, k);
+      controls.target.lerpVectors(cam.fromTgt, cam.toTgt, k);
+      camera.lookAt(controls.target);
+      if (cam.t >= 1) { cam.active = false; controls.enabled = true; }
+    }
+  };
+}

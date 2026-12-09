@@ -1,0 +1,29 @@
+# Zerathyne – animated demo
+
+A browser demo of an auto-rigged, animated character. You can pick five animations: Idle, Walk, Wave, Cast fire and Power up. Use keys 1–5 or the buttons.
+
+## Run it
+In this folder:
+
+    python -m http.server 8765
+
+Then open http://localhost:8765. three.js loads from unpkg, so the first run needs internet.
+
+## Files
+- `index.html`: page, UI and credits
+- `app.js`: scene, auto skin weights, procedural animations
+- `rig.js`: joint positions (edit these if a limb bends in the wrong place)
+- `rigview.html`: front and side view of the skeleton over the mesh, for adjusting `rig.js`
+- `index.html?w=shoulder|elbow|wrist`: debug view that colors the mesh by bone weight (any regex works)
+
+## Credits
+Model: "ZERATHYNE // The Hellfire Valkyrie" by Atahan3D on Sketchfab
+https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: auto-rigged and animated. Some fused triangles between the arms and the cloth/hair were removed so the arms can move freely.
+
+Book: "Paladin's book" by AlexChuchvaga on Sketchfab
+https://sketchfab.com/3d-models/paladins-book-09544c73158c4947815ff6d4c57c6e2e
+License: CC BY-NC 4.0 (non-commercial), https://creativecommons.org/licenses/by-nc/4.0/
+Based on World of Warcraft © Blizzard Entertainment.
+Changes: a shader folds the open book closed and animates it opening.
