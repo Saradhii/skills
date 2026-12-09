@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { JOINTS, PARENT, SEGMENTS, RADIUS, CUTOFF, TIP } from './rig.js';
@@ -25,10 +26,20 @@ scene.environmentIntensity = 0.35;
 
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 100);
 const CAM_TARGET = new THREE.Vector3(0, 1.15, 0);
-function frame() { // keep her centred and fully in view at any window size
+const isPortrait = () => innerWidth / innerHeight < 0.9; // phones held upright (books.js uses the same rule)
+function frame() { // keep her (and, on phones, the row of books below her) fully in view at any size
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  const h = 2.9, fitH = h / 2 / Math.tan(D(camera.fov / 2)), fitW = fitH / Math.min(1, camera.aspect / 0.75);
-  camera.position.set(0, CAM_TARGET.y + 0.1, Math.max(fitH, fitW)); camera.lookAt(CAM_TARGET);
+  const tan = Math.tan(D(camera.fov / 2));
+  if (isPortrait()) {
+    CAM_TARGET.set(0, 1.05, 0);
+    const fitH = 3.3 / 2 / tan, fitW = 0.8 / (tan * camera.aspect); // books row spans about ±0.8
+    camera.position.set(0, CAM_TARGET.y + 0.1, Math.max(fitH, fitW));
+  } else {
+    CAM_TARGET.set(0, 1.15, 0);
+    const h = 2.9, fitH = h / 2 / tan, fitW = fitH / Math.min(1, camera.aspect / 0.75);
+    camera.position.set(0, CAM_TARGET.y + 0.1, Math.max(fitH, fitW));
+  }
+  camera.lookAt(CAM_TARGET);
 }
 frame();
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -248,7 +259,9 @@ const state = { anim: 'float', prev: 'float', blend: 1, t: 0 };
 function play(id) { if (id === state.anim) return; state.prev = state.anim; state.anim = id; state.blend = 0; }
 
 // ---------------------------------------------------------------- load
-new GLTFLoader().load('model/source/zerathyne.glb', (gltf) => {
+// model is Draco-compressed (3.7 MB instead of 28 MB); positions decode back to the same model space
+const draco = new DRACOLoader().setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/');
+new GLTFLoader().setDRACOLoader(draco).load('model/zerathyne.glb', (gltf) => {
   let src; gltf.scene.traverse((o) => { if (o.isMesh) src = o; });
   buildSkeleton();
   const boneList = computeWeights(src.geometry);
@@ -307,7 +320,11 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+let wasPortrait = isPortrait();
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (isPortrait() !== wasPortrait) { wasPortrait = isPortrait(); frame(); controls.target.copy(CAM_TARGET); } // rotated phone: reframe
+});
 
 // handy for tweaking from the browser console
 window.demo = { state, play, camera, controls, root, bones };

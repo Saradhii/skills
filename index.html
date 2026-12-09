@@ -8,10 +8,23 @@
   html, body { margin: 0; height: 100%; background: #070404; overflow: hidden; }
   canvas { display: block; }
 
+  /* ---- credits ---- */
+  .credits-link { position: fixed; right: 14px; bottom: 12px; z-index: 6; font: 13px "IM Fell English", Georgia, serif; color: #a07a62;
+    background: none; border: none; cursor: pointer; opacity: .6; letter-spacing: .04em; transition: opacity .2s, color .2s; }
+  .credits-link:hover { opacity: 1; color: #f0c8a8; }
+  .credits { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(5,2,2,.72); backdrop-filter: blur(3px); }
+  .credits.open { display: grid; }
+  .credits .panel { position: relative; box-sizing: border-box; width: min(560px, 92vw); max-height: 82vh; overflow-y: auto; padding: 28px 30px 24px;
+    background: url(assets/parchment.jpg) center / cover, #e8d6b0; color: #2b1608; font: 15px/1.5 "IM Fell English", Georgia, serif;
+    box-shadow: inset 0 0 60px rgba(90,50,10,.5), 0 20px 60px rgba(0,0,0,.7); border-radius: 3px; }
+  .credits h2 { margin: 0 0 .6em; font: 700 1.3em "Cinzel Decorative", serif; color: #5a0d06; }
+  .credits h3 { margin: 1em 0 .2em; font-size: 1em; color: #5a0d06; }
+  .credits p { margin: .2em 0; } .credits a { color: #7a1a08; }
+  .credits .close { position: absolute; top: 10px; right: 14px; font-size: 22px; background: none; border: none; color: #5a0d06; cursor: pointer; }
   /* ---- skill page: torn parchment that flies out of the opened book ---- */
   .scroll { position: fixed; z-index: 5; display: none; pointer-events: none; --fly: .9s;
     filter: drop-shadow(0 14px 30px rgba(0,0,0,.65)) drop-shadow(0 0 2px rgba(60,30,8,.6));
-    opacity: 0; transform: translateX(var(--fromX, 0)) perspective(1200px) rotateY(var(--rot, 0)) rotateZ(-6deg) scale(.15);
+    opacity: 0; transform: translate(var(--fromX, 0), var(--fromY, 0)) perspective(1200px) rotateY(var(--rot, 0)) rotateZ(-6deg) scale(.15);
     transition: transform var(--fly) cubic-bezier(.65,0,.35,1), opacity calc(var(--fly) * .6) ease; }
   .scroll.shown { display: block; }
   .scroll.open { pointer-events: auto; opacity: 1; transform: none; }
@@ -56,6 +69,13 @@
   .scroll.open .actions { opacity: 1; transition-delay: var(--fly); }
   .scroll .actions button { font: 15px "IM Fell English", Georgia, serif; color: #f3dcc0; background: rgba(40,10,6,.85); border: 1px solid #8a2a14;
     padding: 7px 16px; border-radius: 3px; cursor: pointer; transition: background .15s, box-shadow .15s; }
+  .scroll.tall .content { padding: 7% 7% 88px; font-size: 15.5px; }
+  .scroll.tall .ancient { font-size: 1.22em; }
+  .scroll.tall h1 { font-size: 1.4em; }
+  .scroll.tall .actions button { font-size: 14px; padding: 7px 12px; }
+  .scroll.short .content { padding: 6% 8% 62px; font-size: 14.5px; }
+  .scroll.short .actions { padding: 14px 0 10px; }
+  .scroll.short .actions button { font-size: 13px; padding: 5px 10px; }
   .scroll .actions button:hover { background: #6e1a0c; box-shadow: 0 0 12px rgba(255,90,40,.35); }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +95,32 @@
      emil-design-eng by Emil Kowalski, how by Lauren Tan (pstack). Notices in skills/licenses/.
      Book: "Paladin's book" by AlexChuchvaga (Sketchfab), CC BY-NC 4.0. Based on World of Warcraft (c) Blizzard Entertainment.
      Full credits in README.md. -->
+<button class="credits-link" type="button">Credits</button>
+<div class="credits" role="dialog" aria-modal="true" aria-label="Credits">
+  <div class="panel">
+    <button class="close" type="button" aria-label="Close">×</button>
+    <h2>Credits</h2>
+    <h3>Character</h3>
+    <p>“ZERATHYNE // The Hellfire Valkyrie” by <a href="https://sketchfab.com/Atahan3D" target="_blank" rel="noopener">Atahan3D</a> on <a href="https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Auto-rigged, animated and compressed for this demo.</p>
+    <h3>Books</h3>
+    <p>“Paladin's book” by <a href="https://sketchfab.com/3d-models/paladins-book-09544c73158c4947815ff6d4c57c6e2e" target="_blank" rel="noopener">AlexChuchvaga</a> on Sketchfab, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Based on World of Warcraft © Blizzard Entertainment. Folded closed in a shader and textures compressed.</p>
+    <h3>Parchment</h3>
+    <p>Texture from “Notebook &amp; Torn Page” by <a href="https://sketchfab.com/3d-models/notebook-torn-page-0ef9886bc96a4c7ba4f6c339c425a206" target="_blank" rel="noopener">FrodoUndead</a> on Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Cropped.</p>
+    <h3>Skills (MIT License)</h3>
+    <p>grill-me &amp; grilling © 2026 Matt Pocock (<a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a>) · emil-design-eng © 2026 Emil Kowalski (<a href="https://github.com/emilkowalski/skills" target="_blank" rel="noopener">emilkowalski/skills</a>) · review © 2026 Garry Tan (<a href="https://github.com/garrytan/gstack" target="_blank" rel="noopener">garrytan/gstack</a>) · how © 2026 Lauren Tan (<a href="https://github.com/backnotprop/pstack" target="_blank" rel="noopener">backnotprop/pstack</a>). Full license text is included in each copied or downloaded skill.</p>
+    <h3>Voice</h3>
+    <p>Voice-over generated with <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> (voice “Enchantress”).</p>
+    <h3>Type &amp; engine</h3>
+    <p>Cinzel Decorative and IM Fell English (SIL Open Font License) · <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT) · <a href="https://marked.js.org" target="_blank" rel="noopener">marked</a> (MIT).</p>
+  </div>
+</div>
+<script>
+  // credits dialog (plain script, independent of the 3D code)
+  const cr = document.querySelector('.credits');
+  document.querySelector('.credits-link').onclick = () => cr.classList.add('open');
+  cr.addEventListener('click', (e) => { if (e.target === cr || e.target.classList.contains('close')) cr.classList.remove('open'); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') cr.classList.remove('open'); });
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

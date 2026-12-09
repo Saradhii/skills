@@ -38,18 +38,25 @@ function foldMaterial(src) {
 
 export async function setupBooks({ scene, camera, controls, renderer }) {
   const page = await createScroll(); // parchment scroll beside the open book
-  const gltf = await new GLTFLoader().loadAsync('book/scene.gltf');
+  const gltf = await new GLTFLoader().loadAsync('book/book.glb'); // WebP textures, 2.7 MB
   gltf.scene.updateMatrixWorld(true);
   let src; gltf.scene.traverse((o) => { if (o.isMesh) src = o; });
   const geo = src.geometry.clone().applyMatrix4(src.matrixWorld); // bake Sketchfab's root transform
 
-  // two books on each side: upper pair a little further out and back, lower pair closer and forward
-  const SLOTS = [
+  // Wide screens: two books on each side (upper pair further out and back, lower pair forward).
+  // Tall phone screens: a row of four smaller books floating below her feet.
+  const SLOTS_WIDE = [
     [-1.05, 1.55, 0.0], [-0.9, 0.85, 0.25],
     [ 1.05, 1.55, 0.0], [ 0.9, 0.85, 0.25],
   ];
+  const SLOTS_TALL = [
+    [-0.6, -0.1, 0.5], [-0.2, -0.16, 0.6],
+    [ 0.2, -0.16, 0.6], [ 0.6, -0.1, 0.5],
+  ];
+  const isPortrait = () => camera.aspect < 0.9;
+  const SLOTS = isPortrait() ? SLOTS_TALL : SLOTS_WIDE;
   const books = SLOTS.map(([x, y, z], i) => {
-    const side = Math.sign(x);
+    const side = Math.sign(SLOTS_WIDE[i][0]); // book's side in the wide layout (decides page side)
     const group = new THREE.Group();           // float position + yaw
     const mat = foldMaterial(src.material);
     const mesh = new THREE.Mesh(geo, mat);
@@ -65,6 +72,7 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     return {
       group, mesh, hit, mat, glow, home, side, phase: i * 1.7,
       readPos: new THREE.Vector3(),
+      base: isPortrait() ? 0.8 : 1, // resting size (smaller on phones)
       away: 0,            // 1 = shrunk out of the way while another book is open
       open: 0,            // 0 closed … 1 open (animated)
       target: 0,
@@ -72,6 +80,14 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
       // closed: cover toward the viewer; open: pages toward the viewer
       closedYaw: -Math.PI / 2 + side * (0.15 + 0.12 * (i % 2)), openYaw: 0,
     };
+  });
+
+  // switch slots when the screen changes between wide and tall (phone rotation)
+  let tall = isPortrait();
+  addEventListener('resize', () => {
+    if (isPortrait() === tall || current) return;
+    tall = isPortrait();
+    books.forEach((b, i) => { b.home.set(...(tall ? SLOTS_TALL : SLOTS_WIDE)[i]); b.base = tall ? 0.8 : 1; });
   });
 
   // ---- camera tween
@@ -89,7 +105,16 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
   const READ_Y = 1.3, READ_Z = 0.5;
   function readingPose(b) {
     const a = camera.aspect, t2 = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const pageRight = 0.05 + Math.min((0.9 * 0.717) / a, 0.42);   // must match scroll.js slot
+    if (isPortrait()) {
+      // phone: open book near the top of the screen, page as a sheet over the lower ~60% (scroll.js)
+      const fb = Math.min(0.62, 0.25 / (0.64 * a));      // book width on screen, capped so it stays ≤ ~25% of the height
+      const D = BOOK_W / (fb * t2 * a);
+      b.readPos.set(0, READ_Y, 0.7);
+      const tgt = new THREE.Vector3(0, READ_Y - (0.5 - 0.2) * t2 * D, 0.7); // book centred at 20% from the top
+      return { tgt, pos: tgt.clone().add(new THREE.Vector3(0, 0, D)) };
+    }
+    const short = innerHeight < 500;                               // must match scroll.js slot
+    const pageRight = 0.05 + Math.min((0.9 * (short ? 1.0 : 0.717)) / a, short ? 0.48 : 0.42);
     const fb = 0.22;                                                // book width on screen
     const cb = Math.max(0.55, pageRight + 0.02 + fb / 2);           // book centre on screen
     const cc = Math.max(0.83, cb + fb / 2 + 0.17);                  // her centre on screen
@@ -156,7 +181,7 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
         Math.sin(time * 0.7 + b.phase) * 0.05 * idle);
       // other books shrink away while one is being read
       b.away += ((current && current !== b ? 1 : 0) - b.away) * Math.min(1, dt * 5);
-      b.group.scale.setScalar(Math.max(0.0001, 1 - ease(b.away)));
+      b.group.scale.setScalar(Math.max(0.0001, THREE.MathUtils.lerp(b.base, 1, move) * (1 - ease(b.away))));
       b.group.visible = b.away < 0.995;
       b.hover += ((hovered === b && !current ? 1 : 0) - b.hover) * Math.min(1, dt * 8);
       b.mat.emissiveIntensity = 1 + b.hover * 1.2;

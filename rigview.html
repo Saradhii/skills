@@ -2,7 +2,7 @@
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script></head><body>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 const {JOINTS, PARENT} = await import('./rig.js?v=' + Date.now());
 const W = innerWidth, H = innerHeight;
 const r = new THREE.WebGLRenderer({antialias: true}); r.setSize(W, H); document.body.appendChild(r.domElement);
@@ -27,7 +27,7 @@ for (let v = -1; v <= 1.001; v += 0.1) {
 }
 const gridSide = grid.clone(); gridSide.rotation.y = Math.PI / 2; ov.add(grid); ov.add(gridSide);
 grid.visible = true;
-new GLTFLoader().load('model/source/zerathyne.glb', g => {
+new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/')).load('model/zerathyne.glb', g => {
   s.add(g.scene);
   const half = W / 2, aspect = half / H, vh = 1.08;
   const views = [[0, 0, 3, grid], [3, 0, 0, gridSide]];

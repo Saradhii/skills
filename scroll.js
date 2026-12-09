@@ -90,10 +90,24 @@ export async function createScroll() {
   const durations = new Map(); // skill id -> voice length (s), for syncing the ink
 
   function layout(side) {
-    const h = innerHeight * 0.9;
-    const w = Math.min(h * 0.717, innerWidth * 0.42);
-    Object.assign(el.style, { width: `${w}px`, height: `${h}px`, top: `${innerHeight * 0.05}px`, left: side < 0 ? `${innerWidth * 0.05}px` : '', right: side > 0 ? `${innerWidth * 0.05}px` : '' });
     el.dataset.side = side < 0 ? 'left' : 'right';
+    if (innerWidth / innerHeight < 0.9) {
+      // phone held upright: a wide sheet over the lower part of the screen, under the open book
+      Object.assign(el.style, { width: `${innerWidth * 0.92}px`, height: `${innerHeight * 0.58}px`, top: `${innerHeight * 0.39}px`, left: `${innerWidth * 0.04}px`, right: '' });
+      el.style.setProperty('--fromX', '0px');
+      el.style.setProperty('--fromY', `${-innerHeight * 0.25}px`); // rises out of the book above
+      el.style.setProperty('--rot', '0deg');
+      el.classList.add('tall');
+      return;
+    }
+    el.classList.remove('tall');
+    el.style.setProperty('--fromY', '0px');
+    // short landscape screens (phone on its side) get a wider page; books.js uses the same numbers
+    const short = innerHeight < 500;
+    el.classList.toggle('short', short);
+    const h = innerHeight * 0.9;
+    const w = Math.min(h * (short ? 1.0 : 0.717), innerWidth * (short ? 0.48 : 0.42));
+    Object.assign(el.style, { width: `${w}px`, height: `${h}px`, top: `${innerHeight * 0.05}px`, left: side < 0 ? `${innerWidth * 0.05}px` : '', right: side > 0 ? `${innerWidth * 0.05}px` : '' });
     el.style.setProperty('--fromX', `${side < 0 ? innerWidth * 0.35 : -innerWidth * 0.35}px`); // flies out of the book
     el.style.setProperty('--rot', `${side < 0 ? -55 : 55}deg`);
   }

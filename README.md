@@ -20,13 +20,13 @@ Then open http://localhost:8765. three.js loads from unpkg, so the first run nee
 Model: "ZERATHYNE // The Hellfire Valkyrie" by Atahan3D on Sketchfab
 https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358
 License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-Changes: auto-rigged and animated. Some fused triangles between the arms and the cloth/hair were removed so the arms can move freely.
+Changes: auto-rigged and animated. Some fused triangles between the arms and the cloth/hair were removed so the arms can move freely. Compressed with Draco and WebP (model/zerathyne.glb, 3.7 MB).
 
 Book: "Paladin's book" by AlexChuchvaga on Sketchfab
 https://sketchfab.com/3d-models/paladins-book-09544c73158c4947815ff6d4c57c6e2e
 License: CC BY-NC 4.0 (non-commercial), https://creativecommons.org/licenses/by-nc/4.0/
 Based on World of Warcraft © Blizzard Entertainment.
-Changes: a shader folds the open book closed and animates it opening.
+Changes: a shader folds the open book closed and animates it opening. Textures resized and converted to WebP (book/book.glb, 2.7 MB).
 
 Parchment page: "Notebook & Torn Page" by FrodoUndead on Sketchfab
 https://sketchfab.com/3d-models/notebook-torn-page-0ef9886bc96a4c7ba4f6c339c425a206
@@ -48,3 +48,9 @@ Edit which skill goes in which book, the excerpt rules and the red lines in `ski
 
 ## Voice-over
 The red one-line descriptions are voiced with **ElevenLabs** (voice "Enchantress", model eleven_v4, free plan, non-commercial). The clips are in `audio/<skill id>.mp3`. `voice.js` plays them with a slight pitch drop, a stone-hall reverb and a whispered double, and the red text inks in time with the voice. Voice by ElevenLabs (elevenlabs.io).
+
+## Layouts
+- Wide screens: two books on each side of her. An opened book's page sits on that book's side at 90% of the height.
+- Phones held upright (aspect < 0.9): a row of four books below her. An opened book goes to the top, with the page as a sheet over the lower part of the screen.
+- Short landscape screens (height < 500 px): a wider page with slimmer buttons.
+- A small **Credits** link at the bottom right lists every asset and license.
