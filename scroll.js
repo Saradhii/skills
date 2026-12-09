@@ -1,12 +1,26 @@
 // HTML parchment scroll shown beside an opened book. Same slot as the old 3D page: 90% of the
 // screen height, 5% padding, on the book's side, capped at 42% of the width (books.js frames the
-// camera around that width). Shows a red "ancient" line, then an excerpt of the skill, plus
+// camera around that width). Torn parchment page. Shows a red "ancient" line (voice on click), then an excerpt of the skill, plus
 // Copy markdown / Download .md buttons that give the complete skill file with its MIT notice.
 import { marked } from 'https://unpkg.com/marked@12.0.2/lib/marked.esm.js';
 import { SKILLS } from './skills/skills.js';
 import * as voice from './voice.js';
 
-const ROLL_START = 450, UNROLL = 1000; // ms: rods appear, then the sheet unrolls (matches CSS --unroll)
+const FLY = 900; // ms: the torn page flies out of the book (matches CSS --fly)
+
+// Ragged torn-paper outline as an SVG mask (new random tears each load).
+function tornMask() {
+  const r = (a) => (Math.random() * a).toFixed(2), pts = [];
+  const edge = (n, f) => { for (let i = 0; i <= n; i++) pts.push(f(i / n)); };
+  const bite = () => (Math.random() < 0.12 ? 1.6 + Math.random() * 1.4 : Math.random() * 1.1);
+  edge(40, (t) => `${(t * 100).toFixed(2)},${bite().toFixed(2)}`);            // top
+  edge(56, (t) => `${(100 - bite()).toFixed(2)},${(t * 140).toFixed(2)}`);     // right
+  edge(40, (t) => `${(100 - t * 100).toFixed(2)},${(140 - bite()).toFixed(2)}`); // bottom
+  edge(56, (t) => `${bite().toFixed(2)},${(140 - t * 140).toFixed(2)}`);       // left
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'><polygon fill='black' points='${pts.join(' ')}'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const VOICE_ICON = `<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 9v6h4l5 4V5L8 9H4z' fill='currentColor'/><path class='wave w1' d='M16 9.5a3.5 3.5 0 0 1 0 5' /><path class='wave w2' d='M18.5 7a7 7 0 0 1 0 10' /></svg>`;
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 marked.use({ renderer: { html: (h) => esc(typeof h === 'string' ? h : h.text) } }); // never inject raw HTML from skill files
@@ -63,32 +77,53 @@ export async function createScroll() {
   const el = document.createElement('div');
   el.className = 'scroll';
   el.innerHTML = `
-    <div class="rod top"></div>
-    <div class="sheet"><div class="content"></div></div>
-    <div class="rod bottom"></div>
+    <div class="sheet"><div class="content"></div>
     <div class="actions">
       <button class="copy" type="button">Copy markdown</button>
       <button class="download" type="button">Download .md</button>
-    </div>`;
+    </div></div>`;
+  el.querySelector('.sheet').style.setProperty('--torn', tornMask());
   document.body.appendChild(el);
   const content = el.querySelector('.content');
   const copyBtn = el.querySelector('.copy'), dlBtn = el.querySelector('.download');
-  let current = null, hideTimer = 0, voiceTimer = 0, showId = 0;
-  addEventListener('pointerdown', voice.unlock, { once: true }); // browsers need a gesture before audio
+  let current = null, hideTimer = 0, showId = 0;
+  const durations = new Map(); // skill id -> voice length (s), for syncing the ink
 
   function layout(side) {
     const h = innerHeight * 0.9;
     const w = Math.min(h * 0.717, innerWidth * 0.42);
     Object.assign(el.style, { width: `${w}px`, height: `${h}px`, top: `${innerHeight * 0.05}px`, left: side < 0 ? `${innerWidth * 0.05}px` : '', right: side > 0 ? `${innerWidth * 0.05}px` : '' });
     el.dataset.side = side < 0 ? 'left' : 'right';
-    el.style.setProperty('--h', `${h}px`); // bottom rod travel when unrolling
+    el.style.setProperty('--fromX', `${side < 0 ? innerWidth * 0.35 : -innerWidth * 0.35}px`); // flies out of the book
+    el.style.setProperty('--rot', `${side < 0 ? -55 : 55}deg`);
   }
 
   // spread the red letters across the spoken line so the ink keeps pace with her voice
-  function syncLetters(dur) {
+  // start: seconds before the first letter; dur: voice length (0 = quick default pace)
+  function syncLetters(start, dur) {
     const spans = content.querySelectorAll('.ancient .w span');
     const span = dur ? dur * 0.88 : spans.length * 0.032;
-    spans.forEach((sp, i) => sp.style.setProperty('--d', `${(UNROLL / 1000 + (i / spans.length) * span).toFixed(3)}s`));
+    spans.forEach((sp, i) => sp.style.setProperty('--d', `${(start + (i / spans.length) * span).toFixed(3)}s`));
+  }
+  function setVoiceUi(on) {
+    const b = content.querySelector('.voice'); if (!b) return;
+    b.classList.toggle('playing', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.querySelector('.label').textContent = on ? 'Silence' : 'Hear the whisper';
+  }
+  async function toggleVoice() {
+    if (!current) return;
+    const b = content.querySelector('.voice');
+    if (b.classList.contains('playing')) { voice.stop(); setVoiceUi(false); return; }
+    const skill = current, id = showId;
+    setVoiceUi(true);
+    const dur = durations.get(skill.id) ?? await voice.prepare(skill.id).catch(() => 0);
+    durations.set(skill.id, dur);
+    if (id !== showId) return;
+    // re-ink the red line in step with her voice
+    const p = content.querySelector('.ancient'); p.classList.add('replay'); void p.offsetWidth;
+    syncLetters(0.05, dur); p.classList.remove('replay');
+    voice.play(skill.id, () => { if (id === showId) setVoiceUi(false); }).catch(() => setVoiceUi(false));
   }
 
   function render(s) {
@@ -97,6 +132,7 @@ export async function createScroll() {
     const letters = s.ancient.split(' ').map((word) =>
       `<span class="w">${[...word].map((c) => `<span style="--i:${i++}">${esc(c)}</span>`).join('')}</span>`).join(' ');
     content.innerHTML = `
+      <button class="voice" type="button" aria-pressed="false" title="Play the voice">${VOICE_ICON}<span class="label">Hear the whisper</span></button>
       <p class="ancient" aria-label="${esc(s.ancient)}">${letters}</p>
       <h1>${esc(s.title)}</h1>
       <p class="byline">${esc(s.author)} · <a href="https://github.com/${s.repo}" target="_blank" rel="noopener">${esc(s.repo)}</a></p>
@@ -104,6 +140,7 @@ export async function createScroll() {
       <div class="skill">${s.html}</div>
       <p class="foot">${s.partial ? `Excerpt. The full skill is in <b>Copy markdown</b> / <b>Download .md</b>, or on <a href="${s.files[0].source}" target="_blank" rel="noopener">GitHub</a>.<br>` : ''}${esc(s.copyright)}. MIT License.</p>`;
     content.parentElement.scrollTop = 0;
+    content.querySelector('.voice').onclick = toggleVoice;
   }
 
   copyBtn.onclick = async () => {
@@ -124,24 +161,20 @@ export async function createScroll() {
   return {
     show(_bookGroup, index, side = -1) {
       clearTimeout(hideTimer);
-      clearTimeout(voiceTimer); voice.stop(0.1);
+      voice.stop(0.1);
       const id = ++showId;
       current = loaded[index % loaded.length];
       layout(side); render(current);
       el.classList.remove('open', 'shown');
       void el.offsetWidth;                        // restart the CSS animations
-      el.classList.add('shown');                  // rods appear together…
-      const skill = current;
-      voice.prepare(skill.id).then((dur) => { if (id === showId) syncLetters(dur); }).catch(() => syncLetters(0));
-      syncLetters(0);
-      setTimeout(() => { if (id === showId) el.classList.add('open'); }, ROLL_START); // …then the sheet unrolls
-      // she speaks as the sheet finishes unrolling, in step with the red ink
-      voiceTimer = setTimeout(() => { if (id === showId) voice.play(skill.id).catch(() => {}); }, ROLL_START + UNROLL);
+      el.classList.add('shown');
+      syncLetters(FLY / 1000, 0);                 // red line inks in silently; the voice is opt-in
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (id === showId) el.classList.add('open'); })); // fly out of the book
     },
     hide() {
-      showId++; clearTimeout(voiceTimer); voice.stop();
-      el.classList.remove('open');                // roll back up…
-      hideTimer = setTimeout(() => el.classList.remove('shown'), 700); // …then fade the rods out
+      showId++; voice.stop();
+      el.classList.remove('open');                // fly back into the book…
+      hideTimer = setTimeout(() => el.classList.remove('shown'), FLY); // …then hide
       current = null;
     },
     update() {},

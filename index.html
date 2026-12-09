@@ -8,32 +8,35 @@
   html, body { margin: 0; height: 100%; background: #070404; overflow: hidden; }
   canvas { display: block; }
 
-  /* ---- skill scroll ---- */
-  .scroll { position: fixed; z-index: 5; display: none; pointer-events: none; --unroll: 1.0s; }
-  .scroll.shown { display: block; pointer-events: auto; }
-  .scroll .rod { position: absolute; left: -4%; width: 108%; height: 26px; border-radius: 13px; z-index: 2;
-    background: linear-gradient(180deg, #6b3d1d 0%, #a8693a 28%, #5a2f14 62%, #2e1608 100%);
-    box-shadow: 0 6px 14px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,220,170,.35);
-    opacity: 0; transition: opacity .35s ease, transform var(--unroll) cubic-bezier(.65,0,.35,1); }
-  .scroll .rod::before, .scroll .rod::after { content: ''; position: absolute; top: -5px; width: 22px; height: 36px; border-radius: 6px;
-    background: radial-gradient(circle at 40% 35%, #f3c46b, #9a6a1c 60%, #4d3008); box-shadow: 0 3px 8px rgba(0,0,0,.6); }
-  .scroll .rod::before { left: -10px; } .scroll .rod::after { right: -10px; }
-  .scroll .rod.top { top: -13px; }
-  .scroll .rod.bottom { top: -13px; transform: translateY(0); }
-  .scroll.shown .rod { opacity: 1; }
-  .scroll.open .rod.bottom { transform: translateY(calc(var(--h, 0px))); }
+  /* ---- skill page: torn parchment that flies out of the opened book ---- */
+  .scroll { position: fixed; z-index: 5; display: none; pointer-events: none; --fly: .9s;
+    filter: drop-shadow(0 14px 30px rgba(0,0,0,.65)) drop-shadow(0 0 2px rgba(60,30,8,.6));
+    opacity: 0; transform: translateX(var(--fromX, 0)) perspective(1200px) rotateY(var(--rot, 0)) rotateZ(-6deg) scale(.15);
+    transition: transform var(--fly) cubic-bezier(.65,0,.35,1), opacity calc(var(--fly) * .6) ease; }
+  .scroll.shown { display: block; }
+  .scroll.open { pointer-events: auto; opacity: 1; transform: none; }
   .scroll .sheet { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
     background: url(assets/parchment.jpg) center / cover, #e8d6b0; color: #2b1608;
-    box-shadow: inset 0 0 60px rgba(90,50,10,.45), 0 10px 40px rgba(0,0,0,.6);
-    clip-path: inset(0 0 100% 0); transition: clip-path var(--unroll) cubic-bezier(.65,0,.35,1);
+    box-shadow: inset 0 0 70px rgba(90,50,10,.5);
+    -webkit-mask: var(--torn) center / 100% 100% no-repeat; mask: var(--torn) center / 100% 100% no-repeat;
     scrollbar-width: thin; scrollbar-color: #8a5a2a transparent; }
-  .scroll.open .sheet { clip-path: inset(0 0 0 0); }
-  .scroll .content { padding: 9% 10% 90px; font: 17px/1.55 "IM Fell English", Georgia, serif; opacity: 0; transition: opacity .6s ease .1s; }
-  .scroll.open .content { opacity: 1; transition-delay: calc(var(--unroll) * .6); }
+  .scroll .content { padding: 8% 10% 90px; font: 17px/1.55 "IM Fell English", Georgia, serif; opacity: 0; transition: opacity .5s ease; }
+  .scroll.open .content { opacity: 1; transition-delay: calc(var(--fly) * .7); }
+  .scroll .voice { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 .6em; padding: 5px 13px 5px 8px; cursor: pointer;
+    font: italic 15px "IM Fell English", Georgia, serif; color: #7a0f08; background: rgba(139,14,5,.08);
+    border: 1px solid rgba(139,14,5,.45); border-radius: 999px; transition: background .2s, box-shadow .2s, color .2s; }
+  .scroll .voice:hover { background: rgba(139,14,5,.16); box-shadow: 0 0 10px rgba(180,30,10,.25); }
+  .scroll .voice svg { width: 22px; height: 22px; }
+  .scroll .voice .wave { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: .35; }
+  .scroll .voice.playing { color: #fff3e6; background: #8b0e05; border-color: #8b0e05; box-shadow: 0 0 14px rgba(200,40,10,.45); }
+  .scroll .voice.playing .w1 { animation: wave 1s ease-in-out infinite; }
+  .scroll .voice.playing .w2 { animation: wave 1s ease-in-out .25s infinite; }
+  @keyframes wave { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
   .scroll .ancient { margin: 0 0 1em; color: #8b0e05; font-size: 1.32em; line-height: 1.35; font-style: italic; text-shadow: 0 0 1px rgba(139,14,5,.35); }
   .scroll .ancient .w { display: inline-block; white-space: nowrap; }
   .scroll .ancient .w span { display: inline-block; opacity: 0; filter: blur(4px); transform: translateY(3px); }
-  .scroll.open .ancient .w span { animation: ink .5s ease forwards; animation-delay: var(--d, calc(var(--unroll) + var(--i) * 32ms)); }
+  .scroll.open .ancient .w span { animation: ink .5s ease forwards; animation-delay: var(--d, calc(var(--fly) + var(--i) * 32ms)); }
+  .scroll.open .ancient.replay .w span { animation: none; }
   @keyframes ink { to { opacity: 1; filter: blur(0); transform: none; } }
   .scroll h1 { font: 700 1.55em/1.2 "Cinzel Decorative", serif; color: #5a0d06; margin: .2em 0 .15em; letter-spacing: .02em; }
   .scroll .byline { margin: 0 0 .9em; font-size: .9em; color: #6b4a2a; }
@@ -47,11 +50,10 @@
   .scroll .skill table { border-collapse: collapse; font-size: .9em; } .scroll .skill td, .scroll .skill th { border: 1px solid rgba(90,50,10,.3); padding: .25em .5em; }
   .scroll a { color: #7a1a08; }
   .scroll .foot { margin-top: 2em; font-size: .82em; color: #6b4a2a; border-top: 1px solid rgba(90,50,10,.3); padding-top: .8em; }
-  .scroll .actions { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1; display: flex; gap: 10px; justify-content: center;
-    padding: 26px 0 22px; background: linear-gradient(180deg, rgba(222,200,160,0) 0%, rgba(222,200,160,.92) 45%, rgba(214,190,148,.97) 100%);
-    opacity: 0; pointer-events: none; transition: opacity .4s ease; }
-  .scroll.open .actions { pointer-events: auto; }
-  .scroll.open .actions { opacity: 1; transition-delay: var(--unroll); }
+  .scroll .actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 10px; justify-content: center;
+    padding: 26px 0 24px; margin-top: -90px; background: linear-gradient(180deg, rgba(222,200,160,0) 0%, rgba(222,200,160,.92) 45%, rgba(214,190,148,.97) 100%);
+    opacity: 0; transition: opacity .4s ease; }
+  .scroll.open .actions { opacity: 1; transition-delay: var(--fly); }
   .scroll .actions button { font: 15px "IM Fell English", Georgia, serif; color: #f3dcc0; background: rgba(40,10,6,.85); border: 1px solid #8a2a14;
     padding: 7px 16px; border-radius: 3px; cursor: pointer; transition: background .15s, box-shadow .15s; }
   .scroll .actions button:hover { background: #6e1a0c; box-shadow: 0 0 12px rgba(255,90,40,.35); }

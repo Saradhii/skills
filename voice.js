@@ -51,7 +51,7 @@ export function stop(fade = 0.35) {
 }
 
 /** Play a clip now. Call from (or after) a user gesture so the browser allows audio. */
-export async function play(id) {
+export async function play(id, onEnd) {
   const buf = await load(id);
   if (ctx.state === 'suspended') await ctx.resume();
   stop(0.1);
@@ -66,6 +66,8 @@ export async function play(id) {
     playing.push({ src, gain });
   };
   voice(RATE, 1, null);                                   // main voice
+  const main = playing[playing.length - 1].src;
+  main.onended = () => { if (playing.some((p) => p.src === main)) { playing = []; onEnd && onEnd(); } };
   const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
   voice(RATE * 1.004, WHISPER, hp);                       // airy whispered double
 }
