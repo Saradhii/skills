@@ -96,8 +96,10 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     const D = BOOK_W / (fb * t2 * a);                               // camera → book distance
     const tx = -(cc - 0.5) * t2 * (D + READ_Z) * a;                 // look-at x putting her at cc
     const bx = tx + (cb - 0.5) * t2 * D * a;                        // book x putting it at cb
-    b.readPos.set(bx, READ_Y, READ_Z);
-    const tgt = new THREE.Vector3(tx, READ_Y, READ_Z);
+    // books on her right mirror the layout: page right, book centre, Zerathyne left
+    const m = b.side > 0 ? -1 : 1;
+    b.readPos.set(bx * m, READ_Y, READ_Z);
+    const tgt = new THREE.Vector3(tx * m, READ_Y, READ_Z);
     return { tgt, pos: tgt.clone().add(new THREE.Vector3(0, 0.04, D)) };
   }
   function openBook(b) {
@@ -105,7 +107,7 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     if (!saved) saved = { pos: camera.position.clone(), tgt: controls.target.clone() };
     current = b; b.target = 1;
     const r = readingPose(b); flyTo(r.pos, r.tgt);
-    page.show(b.group, books.indexOf(b));
+    page.show(b.group, books.indexOf(b), b.side);
   }
   function closeBook() {
     if (!current) return;

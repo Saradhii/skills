@@ -93,21 +93,22 @@ export async function createPage(scene) {
   draw(0);
 
   // ---- show / hide animation
-  const st = { visible: false, t: 0, ink: 0, book: null, time: 0 };
+  const st = { visible: false, t: 0, ink: 0, book: null, time: 0, side: -1 };
   const slotPos = new THREE.Vector3(), from = new THREE.Vector3(), q = new THREE.Quaternion();
-  function show(bookGroup, index) {
+  function show(bookGroup, index, side = -1) {   // side: -1 = page on screen left, +1 = right
+    st.side = side < 0 ? -1 : 1;
     entry = PAGES[index % PAGES.length];
     st.book = bookGroup;                                     // flies out of this book
     st.visible = true; st.t = 0; st.ink = 0; draw(0);
     group.visible = true;
   }
-  // Left-hand screen slot: 90% of screen height (5% padding), 5% from the left edge,
+  // Screen slot on the chosen side: 90% of screen height (5% padding), 5% from the left edge,
   // limited to 42% of the width on narrow windows. Returns the page scale for that slot.
   function slot(camera) {
     const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * SLOT_DEPTH, viewW = viewH * camera.aspect;
     let h = viewH * (1 - 2 * PAD), w = h * ASPECT;
     if (w > viewW * 0.42) { w = viewW * 0.42; h = w / ASPECT; }
-    slotPos.set(-viewW / 2 + viewW * PAD + w / 2, 0, -SLOT_DEPTH).applyMatrix4(camera.matrixWorld);
+    slotPos.set(st.side * (viewW / 2 - viewW * PAD - w / 2), 0, -SLOT_DEPTH).applyMatrix4(camera.matrixWorld);
     return h / H;
   }
   function hide() { st.visible = false; }
@@ -122,7 +123,7 @@ export async function createPage(scene) {
     group.position.lerpVectors(from, slotPos, k);
     // turn from the book's direction to face the camera squarely, with a faint drift
     q.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(
-      Math.sin(st.time * 0.8) * 0.01 * k, (1 - k) * 1.2 + Math.sin(st.time * 0.5) * 0.012 * k, (1 - k) * -0.4)));
+      Math.sin(st.time * 0.8) * 0.01 * k, -st.side * (1 - k) * 1.2 + Math.sin(st.time * 0.5) * 0.012 * k, st.side * (1 - k) * 0.4)));
     group.quaternion.copy(q);
     group.scale.setScalar(fit * (0.12 + 0.88 * easeOut(st.t)));
     mat.opacity = clamp01(st.t * 1.6);
