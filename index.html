@@ -8,6 +8,24 @@
   html, body { margin: 0; height: 100%; background: #070404; overflow: hidden; }
   canvas { display: block; }
 
+  /* ---- SUMMONING loader (shown until the character, books and background are ready) ---- */
+  #loader { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: radial-gradient(ellipse at center, #1a0604 0%, #070303 70%);
+    transition: opacity 1s ease, visibility 1s; }
+  #loader.done { opacity: 0; visibility: hidden; }
+  #loader .wrap { position: relative; display: grid; place-items: center; width: min(78vw, 420px); aspect-ratio: 1; }
+  #loader .runes { position: absolute; inset: 0; animation: spin 24s linear infinite; opacity: .55; filter: drop-shadow(0 0 6px rgba(255,60,20,.6)); }
+  #loader .runes.inner { inset: 14%; animation-direction: reverse; animation-duration: 16s; opacity: .4; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loader h1 { position: relative; margin: 0; font: 700 clamp(22px, 6.2vw, 40px)/1 "Cinzel Decorative", "Cinzel", Georgia, serif; letter-spacing: .14em; color: #ffb08a;
+    text-shadow: 0 0 12px rgba(255,80,30,.85), 0 0 34px rgba(200,30,10,.6); animation: flicker 2.6s ease-in-out infinite; opacity: 0; transition: opacity .6s; }
+  #loader.fonts h1 { opacity: 1; }
+  #loader h1 .dots span { animation: dot 1.4s infinite; opacity: 0; }
+  #loader h1 .dots span:nth-child(2) { animation-delay: .25s; } #loader h1 .dots span:nth-child(3) { animation-delay: .5s; }
+  @keyframes dot { 0%, 20% { opacity: 0; } 40%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes flicker { 0%, 100% { text-shadow: 0 0 12px rgba(255,80,30,.85), 0 0 34px rgba(200,30,10,.6); } 45% { text-shadow: 0 0 8px rgba(255,80,30,.6), 0 0 22px rgba(200,30,10,.4); } 55% { text-shadow: 0 0 16px rgba(255,110,40,1), 0 0 44px rgba(220,40,10,.75); } }
+  #loader .bar { position: absolute; bottom: 30%; left: 50%; width: 46%; height: 2px; transform: translateX(-50%); background: rgba(255,90,40,.15); overflow: hidden; border-radius: 2px; }
+  #loader .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7a1408, #ff6a2a); box-shadow: 0 0 10px #ff5a1e; transition: width .4s ease; }
+
   /* ---- credits ---- */
   .credits-link { position: fixed; right: 14px; bottom: 12px; z-index: 6; font: 13px "IM Fell English", Georgia, serif; color: #a07a62;
     background: none; border: none; cursor: pointer; opacity: .6; letter-spacing: .04em; transition: opacity .2s, color .2s; }
@@ -96,6 +114,22 @@
      Background: "Hellscape Diorama" by Casey Bauers (Sketchfab), CC BY-NC 4.0 (hellhound removed).
      Book: "Paladin's book" by AlexChuchvaga (Sketchfab), CC BY-NC 4.0. Based on World of Warcraft (c) Blizzard Entertainment.
      Full credits in README.md. -->
+<div id="loader" role="status" aria-live="polite" aria-label="Summoning">
+  <div class="wrap">
+    <svg class="runes" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#ff4a1a" stroke-width="1">
+      <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="88" stroke-dasharray="2 6"/>
+      <path d="M100 12 L151.7 171.2 L16.3 72.8 H183.7 L48.3 171.2 Z" opacity=".55"/></g></svg>
+    <svg class="runes inner" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#ff6a2a" stroke-width="1.2">
+      <circle cx="100" cy="100" r="96" stroke-dasharray="14 10"/></g></svg>
+    <h1>SUMMONING<span class="dots"><span>.</span><span>.</span><span>.</span></span></h1>
+    <div class="bar"><i></i></div>
+  </div>
+</div>
+<script>
+  // show the title once the carved font is ready (or after 1.2 s), so it never flashes in a fallback font
+  Promise.race([document.fonts.load('700 40px "Cinzel Decorative"'), new Promise((r) => setTimeout(r, 1200))])
+    .then(() => document.getElementById('loader').classList.add('fonts'));
+</script>
 <button class="credits-link" type="button">Credits</button>
 <div class="credits" role="dialog" aria-modal="true" aria-label="Credits">
   <div class="panel">
