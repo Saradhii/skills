@@ -33,7 +33,7 @@
   .scroll .ancient { margin: 0 0 1em; color: #8b0e05; font-size: 1.32em; line-height: 1.35; font-style: italic; text-shadow: 0 0 1px rgba(139,14,5,.35); }
   .scroll .ancient .w { display: inline-block; white-space: nowrap; }
   .scroll .ancient .w span { display: inline-block; opacity: 0; filter: blur(4px); transform: translateY(3px); }
-  .scroll.open .ancient .w span { animation: ink .5s ease forwards; animation-delay: calc(var(--unroll) + var(--i) * 32ms); }
+  .scroll.open .ancient .w span { animation: ink .5s ease forwards; animation-delay: var(--d, calc(var(--unroll) + var(--i) * 32ms)); }
   @keyframes ink { to { opacity: 1; filter: blur(0); transform: none; } }
   .scroll h1 { font: 700 1.55em/1.2 "Cinzel Decorative", serif; color: #5a0d06; margin: .2em 0 .15em; letter-spacing: .02em; }
   .scroll .byline { margin: 0 0 .9em; font-size: .9em; color: #6b4a2a; }

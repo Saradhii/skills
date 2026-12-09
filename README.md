@@ -45,3 +45,6 @@ Each book opens a parchment scroll with an excerpt of a skill. **Copy markdown**
 | Lower-right | how | Lauren Tan, Copyright (c) 2026 | https://github.com/backnotprop/pstack |
 
 Edit which skill goes in which book, the excerpt rules and the red lines in `skills/skills.js`.
+
+## Voice-over
+The red one-line descriptions are voiced with **ElevenLabs** (voice "Enchantress", model eleven_v4, free plan, non-commercial). The clips are in `audio/<skill id>.mp3`. `voice.js` plays them with a slight pitch drop, a stone-hall reverb and a whispered double, and the red text inks in time with the voice. Voice by ElevenLabs (elevenlabs.io).

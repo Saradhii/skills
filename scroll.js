@@ -4,6 +4,9 @@
 // Copy markdown / Download .md buttons that give the complete skill file with its MIT notice.
 import { marked } from 'https://unpkg.com/marked@12.0.2/lib/marked.esm.js';
 import { SKILLS } from './skills/skills.js';
+import * as voice from './voice.js';
+
+const ROLL_START = 450, UNROLL = 1000; // ms: rods appear, then the sheet unrolls (matches CSS --unroll)
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 marked.use({ renderer: { html: (h) => esc(typeof h === 'string' ? h : h.text) } }); // never inject raw HTML from skill files
@@ -70,7 +73,8 @@ export async function createScroll() {
   document.body.appendChild(el);
   const content = el.querySelector('.content');
   const copyBtn = el.querySelector('.copy'), dlBtn = el.querySelector('.download');
-  let current = null, hideTimer = 0;
+  let current = null, hideTimer = 0, voiceTimer = 0, showId = 0;
+  addEventListener('pointerdown', voice.unlock, { once: true }); // browsers need a gesture before audio
 
   function layout(side) {
     const h = innerHeight * 0.9;
@@ -78,6 +82,13 @@ export async function createScroll() {
     Object.assign(el.style, { width: `${w}px`, height: `${h}px`, top: `${innerHeight * 0.05}px`, left: side < 0 ? `${innerWidth * 0.05}px` : '', right: side > 0 ? `${innerWidth * 0.05}px` : '' });
     el.dataset.side = side < 0 ? 'left' : 'right';
     el.style.setProperty('--h', `${h}px`); // bottom rod travel when unrolling
+  }
+
+  // spread the red letters across the spoken line so the ink keeps pace with her voice
+  function syncLetters(dur) {
+    const spans = content.querySelectorAll('.ancient .w span');
+    const span = dur ? dur * 0.88 : spans.length * 0.032;
+    spans.forEach((sp, i) => sp.style.setProperty('--d', `${(UNROLL / 1000 + (i / spans.length) * span).toFixed(3)}s`));
   }
 
   function render(s) {
@@ -113,14 +124,22 @@ export async function createScroll() {
   return {
     show(_bookGroup, index, side = -1) {
       clearTimeout(hideTimer);
+      clearTimeout(voiceTimer); voice.stop(0.1);
+      const id = ++showId;
       current = loaded[index % loaded.length];
       layout(side); render(current);
       el.classList.remove('open', 'shown');
       void el.offsetWidth;                        // restart the CSS animations
       el.classList.add('shown');                  // rods appear together…
-      setTimeout(() => el.classList.add('open'), 450); // …then the sheet unrolls
+      const skill = current;
+      voice.prepare(skill.id).then((dur) => { if (id === showId) syncLetters(dur); }).catch(() => syncLetters(0));
+      syncLetters(0);
+      setTimeout(() => { if (id === showId) el.classList.add('open'); }, ROLL_START); // …then the sheet unrolls
+      // she speaks as the sheet finishes unrolling, in step with the red ink
+      voiceTimer = setTimeout(() => { if (id === showId) voice.play(skill.id).catch(() => {}); }, ROLL_START + UNROLL);
     },
     hide() {
+      showId++; clearTimeout(voiceTimer); voice.stop();
       el.classList.remove('open');                // roll back up…
       hideTimer = setTimeout(() => el.classList.remove('shown'), 700); // …then fade the rods out
       current = null;
