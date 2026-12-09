@@ -54,3 +54,8 @@ The red one-line descriptions are voiced with **ElevenLabs** (voice "Enchantress
 - Phones held upright (aspect < 0.9): a row of four books below her. An opened book goes to the top, with the page as a sheet over the lower part of the screen.
 - Short landscape screens (height < 500 px): a wider page with slimmer buttons.
 - A small **Credits** link at the bottom right lists every asset and license.
+
+## Deploy
+Live at https://skills.saradhi.dev, on Cloudflare Workers static assets (the successor to Pages). `wrangler.jsonc` holds the config and custom domain, and `.assetsignore` keeps the README, the config and the dev tools off the site.
+- Manual deploy from this folder: `npx wrangler deploy`
+- Automatic: Cloudflare Workers Builds is connected to this repo, so every push to `main` redeploys.

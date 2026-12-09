@@ -1,0 +1,12 @@
+// Cloudflare deploy config (Workers static assets, the successor to Pages).
+// Deploy from this folder with:  npx wrangler deploy
+{
+  "name": "zerathyne",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "."
+  },
+  "routes": [
+    { "pattern": "skills.saradhi.dev", "custom_domain": true }
+  ]
+}
