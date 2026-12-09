@@ -6,7 +6,8 @@ import { marked } from 'https://unpkg.com/marked@12.0.2/lib/marked.esm.js';
 import { SKILLS } from './skills/skills.js';
 import * as voice from './voice.js';
 
-const FLY = 900; // ms: the torn page flies out of the book (matches CSS --fly)
+const FLY = 900;          // ms: the torn page flies out of the book (matches CSS --fly)
+const BOOK_ARRIVE = 650;  // ms: let the opened book reach its reading spot first
 
 // Ragged torn-paper outline as an SVG mask (new random tears each load).
 function tornMask() {
@@ -94,22 +95,18 @@ export async function createScroll() {
     if (innerWidth / innerHeight < 0.9) {
       // phone held upright: a wide sheet over the lower part of the screen, under the open book
       Object.assign(el.style, { width: `${innerWidth * 0.92}px`, height: `${innerHeight * 0.58}px`, top: `${innerHeight * 0.39}px`, left: `${innerWidth * 0.04}px`, right: '' });
-      el.style.setProperty('--fromX', '0px');
-      el.style.setProperty('--fromY', `${-innerHeight * 0.25}px`); // rises out of the book above
       el.style.setProperty('--rot', '0deg');
       el.classList.add('tall');
       return;
     }
     el.classList.remove('tall');
-    el.style.setProperty('--fromY', '0px');
     // short landscape screens (phone on its side) get a wider page; books.js uses the same numbers
     const short = innerHeight < 500;
     el.classList.toggle('short', short);
     const h = innerHeight * 0.9;
     const w = Math.min(h * (short ? 1.0 : 0.717), innerWidth * (short ? 0.48 : 0.42));
     Object.assign(el.style, { width: `${w}px`, height: `${h}px`, top: `${innerHeight * 0.05}px`, left: side < 0 ? `${innerWidth * 0.05}px` : '', right: side > 0 ? `${innerWidth * 0.05}px` : '' });
-    el.style.setProperty('--fromX', `${side < 0 ? innerWidth * 0.35 : -innerWidth * 0.35}px`); // flies out of the book
-    el.style.setProperty('--rot', `${side < 0 ? -55 : 55}deg`);
+    el.style.setProperty('--rot', `${side < 0 ? -35 : 35}deg`);
   }
 
   // spread the red letters across the spoken line so the ink keeps pace with her voice
@@ -173,17 +170,26 @@ export async function createScroll() {
   addEventListener('resize', () => { if (current) layout(el.dataset.side === 'left' ? -1 : 1); });
 
   return {
-    show(_bookGroup, index, side = -1) {
+    // origin: where the open book sits on screen (0..1 fractions), so the page grows out of it
+    show(_bookGroup, index, side = -1, origin = null) {
       clearTimeout(hideTimer);
       voice.stop(0.1);
       const id = ++showId;
       current = loaded[index % loaded.length];
       layout(side); render(current);
+      // start the fly-out from the book's centre: offset from the page's own centre to the book
+      const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+      const left = el.style.left ? parseFloat(el.style.left) : innerWidth - parseFloat(el.style.right) - w;
+      const top = parseFloat(el.style.top);
+      const ox = (origin ? origin.x : 0.5) * innerWidth, oy = (origin ? origin.y : 0.5) * innerHeight;
+      el.style.setProperty('--fromX', `${ox - (left + w / 2)}px`);
+      el.style.setProperty('--fromY', `${oy - (top + h / 2)}px`);
       el.classList.remove('open', 'shown');
       void el.offsetWidth;                        // restart the CSS animations
       el.classList.add('shown');
       syncLetters(FLY / 1000, 0);                 // red line inks in silently; the voice is opt-in
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (id === showId) el.classList.add('open'); })); // fly out of the book
+      // wait until the book has flown into place, then the page grows out of it
+      setTimeout(() => { if (id === showId) el.classList.add('open'); }, BOOK_ARRIVE);
     },
     hide() {
       showId++; voice.stop();

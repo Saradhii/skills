@@ -34,6 +34,11 @@ License: CC BY 4.0. Changes: its blank parchment texture is cropped into assets/
 
 Fonts: Cinzel Decorative and IM Fell English (Google Fonts, SIL Open Font License).
 
+## Background
+"Hellscape Diorama" by Casey Bauers on Sketchfab
+https://sketchfab.com/3d-models/hellscape-diorama-44da6e4c907b4c779d3d61c42af428ee
+License: CC BY-NC 4.0 (non-commercial). Changes: hellhound hidden, rescaled 4x, relit, compressed to `bg/hellscape.glb` (2.1 MB). Settings are in `bg.js`. `?bg=none` turns it off.
+
 ## Skills in the books (all MIT License)
 Each book opens a parchment scroll with an excerpt of a skill. **Copy markdown** and **Download .md** give the complete original SKILL.md, with its source link and MIT notice. The red one-line "ancient" descriptions are our own. Full license texts are in `skills/licenses/`.
 

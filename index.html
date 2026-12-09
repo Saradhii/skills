@@ -24,7 +24,7 @@
   /* ---- skill page: torn parchment that flies out of the opened book ---- */
   .scroll { position: fixed; z-index: 5; display: none; pointer-events: none; --fly: .9s;
     filter: drop-shadow(0 14px 30px rgba(0,0,0,.65)) drop-shadow(0 0 2px rgba(60,30,8,.6));
-    opacity: 0; transform: translate(var(--fromX, 0), var(--fromY, 0)) perspective(1200px) rotateY(var(--rot, 0)) rotateZ(-6deg) scale(.15);
+    opacity: 0; transform: translate(var(--fromX, 0), var(--fromY, 0)) perspective(1200px) rotateY(var(--rot, 0)) rotateZ(-4deg) scale(.08);
     transition: transform var(--fly) cubic-bezier(.65,0,.35,1), opacity calc(var(--fly) * .6) ease; }
   .scroll.shown { display: block; }
   .scroll.open { pointer-events: auto; opacity: 1; transform: none; }
@@ -93,6 +93,7 @@
      Changes: auto-rigged and animated.
      Skills shown in the books (MIT): grill-me/grilling by Matt Pocock, review by Garry Tan (gstack),
      emil-design-eng by Emil Kowalski, how by Lauren Tan (pstack). Notices in skills/licenses/.
+     Background: "Hellscape Diorama" by Casey Bauers (Sketchfab), CC BY-NC 4.0 (hellhound removed).
      Book: "Paladin's book" by AlexChuchvaga (Sketchfab), CC BY-NC 4.0. Based on World of Warcraft (c) Blizzard Entertainment.
      Full credits in README.md. -->
 <button class="credits-link" type="button">Credits</button>
@@ -102,6 +103,8 @@
     <h2>Credits</h2>
     <h3>Character</h3>
     <p>“ZERATHYNE // The Hellfire Valkyrie” by <a href="https://sketchfab.com/Atahan3D" target="_blank" rel="noopener">Atahan3D</a> on <a href="https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Auto-rigged, animated and compressed for this demo.</p>
+    <h3>Background</h3>
+    <p>“Hellscape Diorama” by <a href="https://sketchfab.com/3d-models/hellscape-diorama-44da6e4c907b4c779d3d61c42af428ee" target="_blank" rel="noopener">Casey Bauers</a> on Sketchfab, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Hellhound removed, rescaled, relit and compressed.</p>
     <h3>Books</h3>
     <p>“Paladin's book” by <a href="https://sketchfab.com/3d-models/paladins-book-09544c73158c4947815ff6d4c57c6e2e" target="_blank" rel="noopener">AlexChuchvaga</a> on Sketchfab, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Based on World of Warcraft © Blizzard Entertainment. Folded closed in a shader and textures compressed.</p>
     <h3>Parchment</h3>

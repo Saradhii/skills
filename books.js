@@ -49,9 +49,9 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     [-1.05, 1.55, 0.0], [-0.9, 0.85, 0.25],
     [ 1.05, 1.55, 0.0], [ 0.9, 0.85, 0.25],
   ];
-  const SLOTS_TALL = [
-    [-0.6, -0.1, 0.5], [-0.2, -0.16, 0.6],
-    [ 0.2, -0.16, 0.6], [ 0.6, -0.1, 0.5],
+  const SLOTS_TALL = [                     // in front of the background's rock spikes
+    [-0.5, 0.32, 1.4], [-0.17, 0.26, 1.5],
+    [ 0.17, 0.26, 1.5], [ 0.5, 0.32, 1.4],
   ];
   const isPortrait = () => camera.aspect < 0.9;
   const SLOTS = isPortrait() ? SLOTS_TALL : SLOTS_WIDE;
@@ -72,7 +72,7 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     return {
       group, mesh, hit, mat, glow, home, side, phase: i * 1.7,
       readPos: new THREE.Vector3(),
-      base: isPortrait() ? 0.8 : 1, // resting size (smaller on phones)
+      base: isPortrait() ? 0.7 : 1, // resting size (smaller on phones)
       away: 0,            // 1 = shrunk out of the way while another book is open
       open: 0,            // 0 closed … 1 open (animated)
       target: 0,
@@ -87,7 +87,7 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
   addEventListener('resize', () => {
     if (isPortrait() === tall || current) return;
     tall = isPortrait();
-    books.forEach((b, i) => { b.home.set(...(tall ? SLOTS_TALL : SLOTS_WIDE)[i]); b.base = tall ? 0.8 : 1; });
+    books.forEach((b, i) => { b.home.set(...(tall ? SLOTS_TALL : SLOTS_WIDE)[i]); b.base = tall ? 0.7 : 1; });
   });
 
   // ---- camera tween
@@ -132,7 +132,10 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     if (!saved) saved = { pos: camera.position.clone(), tgt: controls.target.clone() };
     current = b; b.target = 1;
     const r = readingPose(b); flyTo(r.pos, r.tgt);
-    page.show(b.group, books.indexOf(b), b.side);
+    // where the open book will sit on screen once the camera arrives: the page grows out of it
+    const end = camera.clone(); end.position.copy(r.pos); end.lookAt(r.tgt); end.updateMatrixWorld();
+    const p = b.readPos.clone().project(end);
+    page.show(b.group, books.indexOf(b), b.side, { x: (p.x + 1) / 2, y: (1 - p.y) / 2 });
   }
   function closeBook() {
     if (!current) return;

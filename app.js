@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { JOINTS, PARENT, SEGMENTS, RADIUS, CUTOFF, TIP } from './rig.js';
 import { setupBooks } from './books.js';
+import { loadBackground } from './bg.js';
 
 const V = (a) => new THREE.Vector3(...a);
 const D = THREE.MathUtils.degToRad;
@@ -279,6 +280,7 @@ new GLTFLoader().setDRACOLoader(draco).load('model/zerathyne.glb', (gltf) => {
 
 let updateBooks = null;
 setupBooks({ scene, camera, controls, renderer }).then((u) => (updateBooks = u));
+loadBackground(scene, new GLTFLoader().setDRACOLoader(draco)).catch((e) => console.warn('background failed', e)); // ?bg=<id>
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
