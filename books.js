@@ -6,7 +6,7 @@
 // uFold ≈ 0.13 squeezes the fan into a closed book. Animating uFold opens it smoothly.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createPage } from './page.js';
+import { createScroll } from './scroll.js';
 
 const SPINE = new THREE.Vector2(0, -0.09); // spine axis (x, z) in baked book space
 const CLOSED = 0.13;
@@ -37,7 +37,7 @@ function foldMaterial(src) {
 }
 
 export async function setupBooks({ scene, camera, controls, renderer }) {
-  const page = await createPage(scene);
+  const page = await createScroll(); // parchment scroll beside the open book
   const gltf = await new GLTFLoader().loadAsync('book/scene.gltf');
   gltf.scene.updateMatrixWorld(true);
   let src; gltf.scene.traverse((o) => { if (o.isMesh) src = o; });
@@ -82,14 +82,14 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     cam.fromPos.copy(camera.position); cam.fromTgt.copy(controls.target);
     cam.toPos.copy(pos); cam.toTgt.copy(tgt); cam.t = 0; cam.active = true; controls.enabled = false;
   }
-  // Reading layout (screen fractions from the left): page on the left (see page.js),
+  // Reading layout (screen fractions from the left): scroll on the left (see scroll.js),
   // the open book in the middle, part of Zerathyne on the right. The opened book flies to a
   // reading spot in front-left of her; camera distance is solved from the window aspect.
   const BOOK_W = 0.49;       // open book width in world units
   const READ_Y = 1.3, READ_Z = 0.5;
   function readingPose(b) {
     const a = camera.aspect, t2 = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const pageRight = 0.05 + Math.min((0.9 * 0.717) / a, 0.42);   // must match page.js slot
+    const pageRight = 0.05 + Math.min((0.9 * 0.717) / a, 0.42);   // must match scroll.js slot
     const fb = 0.22;                                                // book width on screen
     const cb = Math.max(0.55, pageRight + 0.02 + fb / 2);           // book centre on screen
     const cc = Math.max(0.83, cb + fb / 2 + 0.17);                  // her centre on screen

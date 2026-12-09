@@ -30,6 +30,18 @@ Changes: a shader folds the open book closed and animates it opening.
 
 Parchment page: "Notebook & Torn Page" by FrodoUndead on Sketchfab
 https://sketchfab.com/3d-models/notebook-torn-page-0ef9886bc96a4c7ba4f6c339c425a206
-License: CC BY 4.0. Changes: only the blank torn sheet is used, with our own text drawn on it.
+License: CC BY 4.0. Changes: its blank parchment texture is cropped into assets/parchment.jpg for the skill scroll.
 
 Fonts: Cinzel Decorative and IM Fell English (Google Fonts, SIL Open Font License).
+
+## Skills in the books (all MIT License)
+Each book opens a parchment scroll with an excerpt of a skill. **Copy markdown** and **Download .md** give the complete original SKILL.md, with its source link and MIT notice. The red one-line "ancient" descriptions are our own. Full license texts are in `skills/licenses/`.
+
+| Book | Skill | Author | Source |
+|---|---|---|---|
+| Upper-left | grill-me (+ grilling) | Matt Pocock, Copyright (c) 2026 | https://github.com/mattpocock/skills |
+| Lower-left | emil-design-eng | Emil Kowalski, Copyright (c) 2026 | https://github.com/emilkowalski/skills |
+| Upper-right | review | Garry Tan, Copyright (c) 2026 | https://github.com/garrytan/gstack |
+| Lower-right | how | Lauren Tan, Copyright (c) 2026 | https://github.com/backnotprop/pstack |
+
+Edit which skill goes in which book, the excerpt rules and the red lines in `skills/skills.js`.
