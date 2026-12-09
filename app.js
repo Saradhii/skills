@@ -262,13 +262,8 @@ function play(id) { if (id === state.anim) return; state.prev = state.anim; stat
 // ---------------------------------------------------------------- load
 // model is Draco-compressed (3.7 MB instead of 28 MB); positions decode back to the same model space
 const draco = new DRACOLoader().setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/');
-// ---- SUMMONING loader: progress from three's default loading manager, hide when all three are ready
-const loaderEl = document.getElementById('loader'), barEl = loaderEl?.querySelector('.bar i');
-let maxItems = 0;
-THREE.DefaultLoadingManager.onProgress = (_url, loaded, total) => {
-  maxItems = Math.max(maxItems, total);
-  if (barEl) barEl.style.width = `${Math.min(96, (loaded / maxItems) * 100)}%`;
-};
+// ---- SUMMONING loader: hide once the character, books and background are all ready
+const loaderEl = document.getElementById('loader');
 let resolveCharacter; const characterReady = new Promise((r) => (resolveCharacter = r));
 const loaderStart = performance.now();
 
@@ -293,7 +288,6 @@ let updateBooks = null;
 const booksReady = setupBooks({ scene, camera, controls, renderer }).then((u) => (updateBooks = u));
 const bgReady = loadBackground(scene, new GLTFLoader().setDRACOLoader(draco)).catch((e) => console.warn('background failed', e)); // ?bg=<id>
 Promise.allSettled([characterReady, booksReady, bgReady]).then(() => {
-  if (barEl) barEl.style.width = '100%';
   // keep it up at least ~0.9 s so it reads as a moment, then let the first frames render and fade out
   const wait = Math.max(0, 900 - (performance.now() - loaderStart));
   setTimeout(() => requestAnimationFrame(() => loaderEl?.classList.add('done')), wait + 250);
