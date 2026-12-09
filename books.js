@@ -6,6 +6,7 @@
 // uFold ≈ 0.13 squeezes the fan into a closed book. Animating uFold opens it smoothly.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createPage } from './page.js';
 
 const SPINE = new THREE.Vector2(0, -0.09); // spine axis (x, z) in baked book space
 const CLOSED = 0.13;
@@ -36,6 +37,7 @@ function foldMaterial(src) {
 }
 
 export async function setupBooks({ scene, camera, controls, renderer }) {
+  const page = await createPage(scene);
   const gltf = await new GLTFLoader().loadAsync('book/scene.gltf');
   gltf.scene.updateMatrixWorld(true);
   let src; gltf.scene.traverse((o) => { if (o.isMesh) src = o; });
@@ -79,18 +81,21 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
     cam.toPos.copy(pos); cam.toTgt.copy(tgt); cam.t = 0; cam.active = true; controls.enabled = false;
   }
   function readingPose(b) { // camera spot in front of the open book, facing it
-    const p = b.home.clone().add(new THREE.Vector3(0, 0.03, 0));
-    return { tgt: p, pos: p.clone().add(new THREE.Vector3(0, 0.08, 0.75)) };
+    // aim a bit left of the book so the parchment page fits in the space beside it
+    const p = b.home.clone().add(new THREE.Vector3(-0.17, 0.03, 0));
+    return { tgt: p, pos: p.clone().add(new THREE.Vector3(0, 0.08, 0.85)) };
   }
   function openBook(b) {
     if (current && current !== b) current.target = 0;
     if (!saved) saved = { pos: camera.position.clone(), tgt: controls.target.clone() };
     current = b; b.target = 1;
+    page.show(b.home, books.indexOf(b));
     const r = readingPose(b); flyTo(r.pos, r.tgt);
   }
   function closeBook() {
     if (!current) return;
     current.target = 0; current = null;
+    page.hide();
     if (saved) { flyTo(saved.pos, saved.tgt); saved = null; }
   }
 
@@ -134,6 +139,7 @@ export async function setupBooks({ scene, camera, controls, renderer }) {
       b.mat.emissiveIntensity = 1 + b.hover * 1.2;
       b.glow.intensity = b.hover * 0.6 + fold * 0.25;
     }
+    page.update(dt);
     if (cam.active) {
       cam.t = Math.min(1, cam.t + dt / CAM_TIME);
       const k = ease(cam.t);

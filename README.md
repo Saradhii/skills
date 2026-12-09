@@ -27,3 +27,9 @@ https://sketchfab.com/3d-models/paladins-book-09544c73158c4947815ff6d4c57c6e2e
 License: CC BY-NC 4.0 (non-commercial), https://creativecommons.org/licenses/by-nc/4.0/
 Based on World of Warcraft © Blizzard Entertainment.
 Changes: a shader folds the open book closed and animates it opening.
+
+Parchment page: "Notebook & Torn Page" by FrodoUndead on Sketchfab
+https://sketchfab.com/3d-models/notebook-torn-page-0ef9886bc96a4c7ba4f6c339c425a206
+License: CC BY 4.0. Changes: only the blank torn sheet is used, with our own text drawn on it.
+
+Fonts: Cinzel Decorative and IM Fell English (Google Fonts, SIL Open Font License).
