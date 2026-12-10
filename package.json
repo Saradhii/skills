@@ -1,0 +1,30 @@
+{
+  "name": "zerathyne",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 3D grimoire of AI agent skills: a hellfire valkyrie floats among enchanted books, and each book opens to a voiced parchment page holding a real SKILL.md you can copy or download.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://skills.saradhi.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saradhii/zerathyne.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "marked": "^18.4.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.172.1"
+  }
+}

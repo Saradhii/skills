@@ -3,119 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zerathyne – Animated Demo</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #070404; overflow: hidden; }
-  canvas { display: block; }
-
-  /* ---- SUMMONING loader: simple style from character-lab (until character, books and background are ready) ---- */
-  #loader { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #050203; color: #e8d9c0;
-    font: 400 clamp(15px, 2.2vw, 20px) "Cinzel", Georgia, serif; letter-spacing: .3em; transition: opacity 1s; }
-  #loader.done { opacity: 0; pointer-events: none; }
-  #loader span { opacity: 0; transition: opacity .6s; }
-  #loader.fonts span { opacity: 1; }
-
-  /* ---- credits ---- */
-  .credits-link { position: fixed; right: 14px; bottom: 12px; z-index: 6; font: 13px "IM Fell English", Georgia, serif; color: #a07a62;
-    background: none; border: none; cursor: pointer; opacity: .6; letter-spacing: .04em; transition: opacity .2s, color .2s; }
-  .credits-link:hover { opacity: 1; color: #f0c8a8; }
-  .credits { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(5,2,2,.72); backdrop-filter: blur(3px); }
-  .credits.open { display: grid; }
-  .credits .panel { position: relative; box-sizing: border-box; width: min(560px, 92vw); max-height: 82vh; overflow-y: auto; padding: 28px 30px 24px;
-    background: url(assets/parchment.jpg) center / cover, #e8d6b0; color: #2b1608; font: 15px/1.5 "IM Fell English", Georgia, serif;
-    box-shadow: inset 0 0 60px rgba(90,50,10,.5), 0 20px 60px rgba(0,0,0,.7); border-radius: 3px; }
-  .credits h2 { margin: 0 0 .6em; font: 700 1.3em "Cinzel Decorative", serif; color: #5a0d06; }
-  .credits h3 { margin: 1em 0 .2em; font-size: 1em; color: #5a0d06; }
-  .credits p { margin: .2em 0; } .credits a { color: #7a1a08; }
-  .credits .close { position: absolute; top: 10px; right: 14px; font-size: 22px; background: none; border: none; color: #5a0d06; cursor: pointer; }
-  /* ---- skill page: torn parchment that flies out of the opened book ---- */
-  .scroll { position: fixed; z-index: 5; display: none; pointer-events: none; --fly: .9s;
-    filter: drop-shadow(0 14px 30px rgba(0,0,0,.65)) drop-shadow(0 0 2px rgba(60,30,8,.6));
-    opacity: 0; transform: translate(var(--fromX, 0), var(--fromY, 0)) perspective(1200px) rotateY(var(--rot, 0)) rotateZ(-4deg) scale(.08);
-    transition: transform var(--fly) cubic-bezier(.65,0,.35,1), opacity calc(var(--fly) * .6) ease; }
-  .scroll.shown { display: block; }
-  .scroll.open { pointer-events: auto; opacity: 1; transform: none; }
-  .scroll .sheet { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
-    background: url(assets/parchment.jpg) center / cover, #e8d6b0; color: #2b1608;
-    box-shadow: inset 0 0 70px rgba(90,50,10,.5);
-    -webkit-mask: var(--torn) center / 100% 100% no-repeat; mask: var(--torn) center / 100% 100% no-repeat;
-    scrollbar-width: thin; scrollbar-color: #8a5a2a transparent; }
-  .scroll .content { padding: 8% 10% 90px; font: 17px/1.55 "IM Fell English", Georgia, serif; opacity: 0; transition: opacity .5s ease; }
-  .scroll.open .content { opacity: 1; transition-delay: calc(var(--fly) * .7); }
-  .scroll .voice { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 .6em; padding: 5px 13px 5px 8px; cursor: pointer;
-    font: italic 15px "IM Fell English", Georgia, serif; color: #7a0f08; background: rgba(139,14,5,.08);
-    border: 1px solid rgba(139,14,5,.45); border-radius: 999px; transition: background .2s, box-shadow .2s, color .2s; }
-  .scroll .voice:hover { background: rgba(139,14,5,.16); box-shadow: 0 0 10px rgba(180,30,10,.25); }
-  .scroll .voice svg { width: 22px; height: 22px; }
-  .scroll .voice .wave { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: .35; }
-  .scroll .voice.playing { color: #fff3e6; background: #8b0e05; border-color: #8b0e05; box-shadow: 0 0 14px rgba(200,40,10,.45); }
-  .scroll .voice.playing .w1 { animation: wave 1s ease-in-out infinite; }
-  .scroll .voice.playing .w2 { animation: wave 1s ease-in-out .25s infinite; }
-  @keyframes wave { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
-  .scroll .ancient { margin: 0 0 1em; color: #8b0e05; font-size: 1.32em; line-height: 1.35; font-style: italic; text-shadow: 0 0 1px rgba(139,14,5,.35); }
-  .scroll .ancient .w { display: inline-block; white-space: nowrap; }
-  .scroll .ancient .w span { display: inline-block; opacity: 0; filter: blur(4px); transform: translateY(3px); }
-  .scroll.open .ancient .w span { animation: ink .5s ease forwards; animation-delay: var(--d, calc(var(--fly) + var(--i) * 32ms)); }
-  .scroll.open .ancient.replay .w span { animation: none; }
-  @keyframes ink { to { opacity: 1; filter: blur(0); transform: none; } }
-  .scroll h1 { font: 700 1.55em/1.2 "Cinzel Decorative", serif; color: #5a0d06; margin: .2em 0 .15em; letter-spacing: .02em; }
-  .scroll .byline { margin: 0 0 .9em; font-size: .9em; color: #6b4a2a; }
-  .scroll .desc { margin: 0 0 1em; font-style: italic; color: #4a2c12; border-left: 3px solid rgba(139,14,5,.45); padding-left: .7em; }
-  .scroll .skill h1, .scroll .skill h2 { font: 700 1.12em/1.3 "Cinzel Decorative", serif; color: #5a0d06; margin: 1.2em 0 .4em; }
-  .scroll .skill h3, .scroll .skill h4 { font-size: 1.02em; color: #5a2a0a; margin: 1em 0 .3em; }
-  .scroll .skill p, .scroll .skill li { margin: .45em 0; }
-  .scroll .skill code { font: .84em/1.4 Consolas, "Courier New", monospace; background: rgba(90,50,10,.12); padding: .05em .3em; border-radius: 3px; }
-  .scroll .skill pre { background: rgba(60,30,8,.12); padding: .7em .9em; border-radius: 4px; overflow-x: auto; }
-  .scroll .skill pre code { background: none; padding: 0; }
-  .scroll .skill table { border-collapse: collapse; font-size: .9em; } .scroll .skill td, .scroll .skill th { border: 1px solid rgba(90,50,10,.3); padding: .25em .5em; }
-  .scroll a { color: #7a1a08; }
-  .scroll .foot { margin-top: 2em; font-size: .82em; color: #6b4a2a; border-top: 1px solid rgba(90,50,10,.3); padding-top: .8em; }
-  .scroll .actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 10px; justify-content: center;
-    padding: 26px 0 24px; margin-top: -90px; background: linear-gradient(180deg, rgba(222,200,160,0) 0%, rgba(222,200,160,.92) 45%, rgba(214,190,148,.97) 100%);
-    opacity: 0; transition: opacity .4s ease; }
-  .scroll.open .actions { opacity: 1; transition-delay: var(--fly); }
-  .scroll .actions button { font: 15px "IM Fell English", Georgia, serif; color: #f3dcc0; background: rgba(40,10,6,.85); border: 1px solid #8a2a14;
-    padding: 7px 16px; border-radius: 3px; cursor: pointer; transition: background .15s, box-shadow .15s; }
-  .scroll.tall .content { padding: 7% 7% 88px; font-size: 15.5px; }
-  .scroll.tall .ancient { font-size: 1.22em; }
-  .scroll.tall h1 { font-size: 1.4em; }
-  .scroll.tall .actions button { font-size: 14px; padding: 7px 12px; }
-  .scroll.short .content { padding: 6% 8% 62px; font-size: 14.5px; }
-  .scroll.short .actions { padding: 14px 0 10px; }
-  .scroll.short .actions button { font-size: 13px; padding: 5px 10px; }
-  .scroll .actions button:hover { background: #6e1a0c; box-shadow: 0 0 12px rgba(255,90,40,.35); }
-</style>
+<title>Zerathyne · A Grimoire of Agent Skills</title>
+<meta name="description" content="A hellfire valkyrie floats among enchanted books. Open one to read a real AI agent skill on parchment, hear its whisper, and copy or download the SKILL.md.">
+<meta property="og:title" content="Zerathyne · A Grimoire of Agent Skills">
+<meta property="og:description" content="Open a spellbook to read a real AI agent skill, then copy or download its SKILL.md.">
+<meta property="og:url" content="https://skills.saradhi.dev">
+<meta name="theme-color" content="#070404">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@700&family=IM+Fell+English&display=swap" rel="stylesheet">
-<script type="importmap">
-{ "imports": {
-  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
-} }
-</script>
+<style>html, body { margin: 0; height: 100%; background: #070404; overflow: hidden; }</style>
 </head>
 <body>
-<!-- Model: "ZERATHYNE // The Hellfire Valkyrie" by Atahan3D (Sketchfab), CC BY 4.0.
-     https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358
-     Changes: auto-rigged and animated.
-     Skills shown in the books (MIT): grill-me/grilling by Matt Pocock, review by Garry Tan (gstack),
-     emil-design-eng by Emil Kowalski, how by Lauren Tan (pstack). Notices in skills/licenses/.
-     Background: "Hellscape Diorama" by Casey Bauers (Sketchfab), CC BY-NC 4.0 (hellhound removed).
-     Book: "Paladin's book" by AlexChuchvaga (Sketchfab), CC BY-NC 4.0. Based on World of Warcraft (c) Blizzard Entertainment.
-     Full credits in README.md. -->
+<!-- Asset credits and licenses: see README.md and the Credits dialog below. -->
 <div id="loader" role="status" aria-live="polite"><span>SUMMONING…</span></div>
-<script>
-  // show the title once the carved font is ready (or after 1.2 s), so it never flashes in a fallback font
-  Promise.race([document.fonts.load('400 20px "Cinzel"'), new Promise((r) => setTimeout(r, 1200))])
-    .then(() => document.getElementById('loader').classList.add('fonts'));
-</script>
-<button class="credits-link" type="button">Credits</button>
-<div class="credits" role="dialog" aria-modal="true" aria-label="Credits">
+<button id="credits-link" class="credits-link" type="button">Credits</button>
+<div id="credits" class="credits" role="dialog" aria-modal="true" aria-label="Credits">
   <div class="panel">
     <button class="close" type="button" aria-label="Close">×</button>
     <h2>Credits</h2>
     <h3>Character</h3>
-    <p>“ZERATHYNE // The Hellfire Valkyrie” by <a href="https://sketchfab.com/Atahan3D" target="_blank" rel="noopener">Atahan3D</a> on <a href="https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Auto-rigged, animated and compressed for this demo.</p>
+    <p>“ZERATHYNE // The Hellfire Valkyrie” by <a href="https://sketchfab.com/Atahan3D" target="_blank" rel="noopener">Atahan3D</a> on <a href="https://sketchfab.com/3d-models/zerathyne-the-hellfire-valkyrie-f09e25a56c9d4694874f04bbc5556358" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Rigged, animated and compressed for this site.</p>
     <h3>Background</h3>
     <p>“Hellscape Diorama” by <a href="https://sketchfab.com/3d-models/hellscape-diorama-44da6e4c907b4c779d3d61c42af428ee" target="_blank" rel="noopener">Casey Bauers</a> on Sketchfab, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Hellhound removed, rescaled, relit and compressed.</p>
     <h3>Books</h3>
@@ -127,16 +36,11 @@
     <h3>Voice</h3>
     <p>Voice-over generated with <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> (voice “Enchantress”).</p>
     <h3>Type &amp; engine</h3>
-    <p>Cinzel Decorative and IM Fell English (SIL Open Font License) · <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT) · <a href="https://marked.js.org" target="_blank" rel="noopener">marked</a> (MIT).</p>
+    <p>Cinzel, Cinzel Decorative and IM Fell English (SIL Open Font License) · <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT) · <a href="https://marked.js.org" target="_blank" rel="noopener">marked</a> (MIT).</p>
+    <h3>Source</h3>
+    <p><a href="https://github.com/Saradhii/zerathyne" target="_blank" rel="noopener">github.com/Saradhii/zerathyne</a></p>
   </div>
 </div>
-<script>
-  // credits dialog (plain script, independent of the 3D code)
-  const cr = document.querySelector('.credits');
-  document.querySelector('.credits-link').onclick = () => cr.classList.add('open');
-  cr.addEventListener('click', (e) => { if (e.target === cr || e.target.classList.contains('close')) cr.classList.remove('open'); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') cr.classList.remove('open'); });
-</script>
-<script type="module" src="app.js"></script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

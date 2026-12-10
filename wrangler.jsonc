@@ -1,11 +1,12 @@
-// Cloudflare deploy config (Workers static assets, the successor to Pages).
-// Deploy from this folder with:  npx wrangler deploy
+// Cloudflare Workers static assets. Build first (`npm run build`), then `npx wrangler deploy`,
+// or just `npm run deploy`.
 {
   "name": "zerathyne",
   "compatibility_date": "2026-12-07",
   "assets": {
-    "directory": "."
+    "directory": "./dist"
   },
+  // Custom domain for the live site. Change or remove this if you deploy your own copy.
   "routes": [
     { "pattern": "skills.saradhi.dev", "custom_domain": true }
   ]

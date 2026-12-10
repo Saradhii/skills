@@ -1,5 +1,8 @@
-.claude/
 node_modules/
+dist/
+.wrangler/
+.claude/
+.env*
+*.log
 .DS_Store
 Thumbs.db
-.wrangler/

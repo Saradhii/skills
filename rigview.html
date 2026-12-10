@@ -1,43 +1,12 @@
-<!DOCTYPE html><html><head><style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script></head><body>
-<script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-const {JOINTS, PARENT} = await import('./rig.js?v=' + Date.now());
-const W = innerWidth, H = innerHeight;
-const r = new THREE.WebGLRenderer({antialias: true}); r.setSize(W, H); document.body.appendChild(r.domElement);
-r.setScissorTest(true); r.autoClear = false;
-const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.5));
-const ov = new THREE.Scene();
-for (const [n, p] of Object.entries(JOINTS)) {
-  const col = n.startsWith('R_') ? 0x00ff66 : n.startsWith('L_') ? 0x33aaff : 0xffff00;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.012), new THREE.MeshBasicMaterial({color: col, depthTest: false}));
-  m.position.set(...p); ov.add(m);
-  if (PARENT[n]) {
-    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p), new THREE.Vector3(...JOINTS[PARENT[n]])]);
-    ov.add(new THREE.Line(g, new THREE.LineBasicMaterial({color: col, depthTest: false})));
-  }
-}
-const grid = new THREE.Group();
-for (let v = -1; v <= 1.001; v += 0.1) {
-  const c = Math.abs(v) < 1e-6 ? 0xff3333 : (Math.round(v * 10) % 5 === 0 ? 0x888888 : 0x333333);
-  const m = new THREE.LineBasicMaterial({color: c, depthTest: false, transparent: true, opacity: 0.6});
-  grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1, v, 0), new THREE.Vector3(1, v, 0)]), m));
-  grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(v, -1, 0), new THREE.Vector3(v, 1, 0)]), m));
-}
-const gridSide = grid.clone(); gridSide.rotation.y = Math.PI / 2; ov.add(grid); ov.add(gridSide);
-grid.visible = true;
-new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/')).load('model/zerathyne.glb', g => {
-  s.add(g.scene);
-  const half = W / 2, aspect = half / H, vh = 1.08;
-  const views = [[0, 0, 3, grid], [3, 0, 0, gridSide]];
-  views.forEach(([x, y, z, gr], i) => {
-    const c = new THREE.OrthographicCamera(-vh * aspect, vh * aspect, vh, -vh, 0.01, 10);
-    c.position.set(x, y, z); c.lookAt(0, 0, 0);
-    grid.visible = i === 0; gridSide.visible = i === 1;
-    r.setViewport(i * half, 0, half, H); r.setScissor(i * half, 0, half, H);
-    r.clear(); r.render(s, c); r.clearDepth(); r.render(ov, c);
-  });
-  window.done = true;
-});
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zerathyne · rig view</title>
+<style>html, body { margin: 0; background: #111; overflow: hidden; } canvas { display: block; }</style>
+</head>
+<body>
+<!-- Dev tool: `npm run dev`, then open /rigview.html. Not included in the production build. -->
+<script type="module" src="/src/tools/rigview.ts"></script>
+</body>
+</html>

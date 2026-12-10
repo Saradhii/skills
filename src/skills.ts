@@ -1,12 +1,44 @@
-// The four skills shown in the books, in book order (upper-left, lower-left, upper-right, lower-right).
-// Skill files are fetched unmodified from their repos (all MIT). `ancient` is our own one-liner:
-// it is shown in red at the top of the scroll and is the only part that will be read aloud.
+// The skills shown in the books, in book order: upper-left, lower-left, upper-right, lower-right
+// on wide screens (left to right on phones).
 //
-// Excerpt rules (what the scroll shows; Copy / Download always give the complete file):
-//   full: true            -> show the whole skill body
-//   sections: [...]       -> show only these headings (with their sub-sections)
-//   outline: RegExp       -> also list matching headings as a short outline
-export const SKILLS = [
+// Skill files are copied unmodified from their repos (all MIT) into public/skills/. `ancient` is
+// our own one-liner: it is shown in red at the top of the page and is the only part read aloud
+// (public/audio/<id>.mp3).
+//
+// To swap in a different skill: drop its SKILL.md and LICENSE into public/skills/, edit the entry
+// below, and either record a matching audio clip or accept that the voice button stays silent.
+
+export interface SkillFile {
+  /** Path under public/. */
+  path: string;
+  /** Link to the original file. */
+  source: string;
+}
+
+/** What the page shows. Copy / Download always give the complete file(s). */
+export type Excerpt =
+  | { full: true }
+  | {
+      /** Show only these headings (with their sub-sections). */
+      sections?: string[];
+      /** Also list headings matching this pattern as a short outline. */
+      outline?: RegExp;
+    };
+
+export interface Skill {
+  id: string;
+  title: string;
+  author: string;
+  /** GitHub "owner/repo". */
+  repo: string;
+  files: SkillFile[];
+  license: string;
+  copyright: string;
+  ancient: string;
+  excerpt: Excerpt;
+}
+
+export const SKILLS: Skill[] = [
   {
     id: 'grill-me',
     title: 'Grill Me',
